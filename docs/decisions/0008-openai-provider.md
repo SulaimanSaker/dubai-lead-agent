@@ -1,6 +1,6 @@
 # 0008 — OpenAI (GPT-6 Luna) as a third provider, on the Responses API
 
-- **Status:** proposed
+- **Status:** accepted
 - **Date:** 2026-11-29
 
 ## Context
