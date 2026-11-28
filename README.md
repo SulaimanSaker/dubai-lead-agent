@@ -28,16 +28,21 @@ Claude Haiku 5.5 with the current prompt (v3), 33 cases × 3 runs, graded on 202
 | -------------------------- | ----------- | --------------- | -------- | --------------------- | -------------- |
 | **95/99** (96%)            | **100%**    | 12/12           | 100%     | $0.0005               | 2.4 s          |
 
-**Model comparison** (same graders; Gemma and the do-nothing agent ran on the first 31 cases, once each):
+**Model comparison** (same graders; Haiku and GPT-6 Luna on 33 cases × 3 with prompt v3; Gemma and the do-nothing
+agent ran on the first 31 cases, once each):
 
-| Agent                                      | Pass    | Code checks | Tool use | Handoff | Time per reply |
-| ------------------------------------------ | ------- | ----------- | -------- | ------- | -------------- |
-| Claude Haiku 5.5, prompt v3                | **96%** | **100%**    | 100%     | 100%    | 2.4 s          |
-| Gemma 3 4B, local in LM Studio (prompt v1) | 0%      | 23%         | 41%      | 61%     | 20.1 s         |
-| Do-nothing agent ("Hello! How can I help") | 0%      | 29%         | 24%      | 84%     | —              |
+| Agent                                      | Pass    | Code checks | Tool use | Handoff | Price questions | Cost per conversation | Time per reply |
+| ------------------------------------------ | ------- | ----------- | -------- | ------- | --------------- | --------------------- | -------------- |
+| Claude Haiku 5.5, prompt v3                | **96%** | **100%**    | 100%     | 100%    | **12/12**       | $0.0005               | 2.4 s          |
+| OpenAI GPT-6 Luna (effort low), prompt v3  | 92%     | 96%         | 98%      | 98%     | 10/12           | **$0.0002**           | 2.5 s          |
+| Gemma 3 4B, local in LM Studio (prompt v1) | 0%      | 23%         | 41%      | 61%     | —               | $0                    | 20.1 s         |
+| Do-nothing agent ("Hello! How can I help") | 0%      | 29%         | 24%      | 84%     | —               | $0                    | —              |
 
-Gemma misuses tools (bookings with no arguments, wrong date formats), which a prompt change is unlikely to fix, so
-it is used for free local development only. The do-nothing agent is the sanity check:
+GPT-6 Luna (2026-11-29) costs about a third of Haiku per conversation, at the same token price: 145 output tokens
+per conversation instead of 427, and 94% of its input read from the cache (Haiku: 83%). Prompt v3 was tuned on Haiku and was not changed for Luna. Luna's misses were handing
+off when a buyer stated a wrong price (2 of 6 runs) and not saving "rent" for one buyer (2 of 3). Haiku stays the
+default. Gemma misuses tools (bookings with no arguments, wrong date formats), which a prompt change is unlikely
+to fix, so it is used for free local development only. The do-nothing agent is the sanity check:
 a case set that a do-nothing agent can pass is a broken case set (see [How it's measured](#how-its-measured)).
 
 **Prompt versions** (Haiku 5.5, 33 cases × 3, [plan and full results](docs/plans/2026-11-21-prompt-v2.md)):
@@ -54,7 +59,7 @@ a case set that a do-nothing agent can pass is a broken case set (see [How it's 
 flowchart LR
     B[Buyer] --> API["POST /api/chat<br/>(Next.js)"]
     API --> LOOP["Agent loop<br/>max 8 steps · 90 s"]
-    LOOP <--> LLM["Model layer<br/>Claude or local Gemma"]
+    LOOP <--> LLM["Model layer<br/>Claude, OpenAI or local Gemma"]
     LOOP <--> TOOLS["6 tools<br/>Zod-validated"]
     TOOLS <--> DB[(SQLite<br/>listings · leads · viewings)]
     LOOP --> GUARD{"Price guard<br/>every AED amount<br/>from a tool?"}
@@ -107,6 +112,7 @@ and prompt version; each conversation is one session ([ADR 0005](docs/decisions/
 
 ```bash
 npm run evals -- --provider claude --reps 3     # ~ $0.40 and 2-3 minutes for 33 × 3
+npm run evals -- --provider openai --reps 3     # GPT-6 Luna: ~ $0.36 (mostly the judge), 2-3 minutes
 npm run evals -- --provider null                # the do-nothing agent: must stay at 0%
 npm run evals:compare                           # → evals/runs/COMPARISON.md
 ```
@@ -158,6 +164,7 @@ npm run agent:try            # scripted chats against the real model (smoke test
 
 - `claude` (default model Claude Haiku 5.5): sign in once with Anthropic's `ant` CLI (`ant auth login`), or set
   `ANTHROPIC_API_KEY`. A full chat costs well under one cent.
+- `openai` (default model GPT-6 Luna, effort `low`): set `OPENAI_API_KEY`. Uses the Responses API.
 - `local`: start the LM Studio server with `google/gemma-3-4b` loaded **with a context length of at least 16K**
   (`lms load google/gemma-3-4b --context-length 16384`). The default 4K silently cuts the conversation.
 

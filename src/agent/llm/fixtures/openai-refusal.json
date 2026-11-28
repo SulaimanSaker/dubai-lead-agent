@@ -1,0 +1,38 @@
+{
+  "recorded": null,
+  "note": "Synthetic: hand-written to the SDK Response type, in the shape of the recorded openai fixtures.",
+  "model": "gpt-6-luna",
+  "response": {
+    "id": "resp_synthetic_refusal",
+    "object": "response",
+    "created_at": 1795897266,
+    "status": "completed",
+    "incomplete_details": null,
+    "error": null,
+    "model": "gpt-6-luna",
+    "output": [
+      {
+        "id": "rs_synthetic_refusal",
+        "type": "reasoning",
+        "summary": [],
+        "encrypted_content": "gAAAAA-synthetic-encrypted-reasoning",
+        "status": "completed"
+      },
+      {
+        "id": "msg_synthetic_refusal",
+        "type": "message",
+        "role": "assistant",
+        "status": "completed",
+        "phase": "final_answer",
+        "content": [{ "type": "refusal", "refusal": "I can't help with that." }]
+      }
+    ],
+    "usage": {
+      "input_tokens": 312,
+      "input_tokens_details": { "cache_write_tokens": 0, "cached_tokens": 0 },
+      "output_tokens": 12,
+      "output_tokens_details": { "reasoning_tokens": 4 },
+      "total_tokens": 324
+    }
+  }
+}

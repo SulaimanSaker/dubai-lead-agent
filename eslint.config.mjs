@@ -15,7 +15,9 @@ import prettier from "eslint-config-prettier/flat";
  */
 const PROVIDER_SDKS = [
   {
-    group: ["@anthropic-ai/sdk", "@anthropic-ai/sdk/*", "openai", "openai/*"],
+    // Gitignore-style patterns: a bare "openai" would also match our own "@/agent/llm/openai" adapter,
+    // so it is anchored with a leading "/" (matches the package name only).
+    group: ["@anthropic-ai/sdk", "@anthropic-ai/sdk/*", "/openai", "/openai/*"],
     message:
       "Model provider SDKs may only be imported inside src/agent/llm/ (see docs/architecture.md).",
   },

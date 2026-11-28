@@ -15,7 +15,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test",
     "db:generate": "drizzle-kit generate",
     "db:seed": "tsx src/db/seed.ts",
-    "llm:record": "tsx --env-file-if-exists=.env.local scripts/record-llm-fixtures.ts && prettier --write --log-level warn src/agent/llm/fixtures",
+    "llm:record": "tsx --env-file-if-exists=.env.local scripts/record-llm-fixtures.ts",
     "agent:try": "tsx --env-file-if-exists=.env.local scripts/try-agent.ts",
     "evals:cases": "tsx evals/cases-to-markdown.ts && prettier --write --log-level warn evals/CASES.md",
     "evals": "tsx --env-file-if-exists=.env.local evals/run.ts",

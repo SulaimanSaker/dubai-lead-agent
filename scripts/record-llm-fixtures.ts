@@ -3,14 +3,18 @@
  *
  *   npm run llm:record -- local     (free, needs the LM Studio server)
  *   npm run llm:record -- claude    (costs a few cents, needs ANTHROPIC_API_KEY in .env.local)
+ *   npm run llm:record -- openai    (costs a few cents, needs OPENAI_API_KEY in .env.local)
  *
- * Saves the raw provider response for each scenario to src/agent/llm/fixtures/<provider>-<scenario>.json.
+ * Saves the raw provider response for each scenario to src/agent/llm/fixtures/<provider>-<scenario>.json,
+ * formatted with Prettier here (an `&& prettier` in the npm script would receive the provider argument instead).
  * Unit tests only READ these files; they never call a model.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
+import { format, resolveConfig } from "prettier";
 import { createClaudeProvider } from "@/agent/llm/claude";
 import { readLlmConfig } from "@/agent/llm/config";
 import { createLocalProvider } from "@/agent/llm/local";
+import { createOpenAiProvider } from "@/agent/llm/openai";
 import type { LlmMessage, LlmProvider, LlmRequest } from "@/agent/llm/types";
 import { TOOL_DEFS } from "@/agent/tool-defs";
 
@@ -67,8 +71,8 @@ const SCENARIOS: Record<string, LlmMessage[]> = {
 
 async function main() {
   const which = process.argv[2];
-  if (which !== "local" && which !== "claude") {
-    throw new Error("Usage: npm run llm:record -- local|claude");
+  if (which !== "local" && which !== "claude" && which !== "openai") {
+    throw new Error("Usage: npm run llm:record -- local|claude|openai");
   }
   const config = readLlmConfig();
   let raw: unknown;
@@ -83,11 +87,18 @@ async function main() {
           apiKey: config.ANTHROPIC_API_KEY,
           onRawResponse,
         })
-      : createLocalProvider({
-          baseUrl: config.LMSTUDIO_BASE_URL,
-          model: config.LMSTUDIO_MODEL,
-          onRawResponse,
-        });
+      : which === "openai"
+        ? createOpenAiProvider({
+            model: config.OPENAI_MODEL,
+            effort: config.OPENAI_EFFORT,
+            apiKey: config.OPENAI_API_KEY,
+            onRawResponse,
+          })
+        : createLocalProvider({
+            baseUrl: config.LMSTUDIO_BASE_URL,
+            model: config.LMSTUDIO_MODEL,
+            onRawResponse,
+          });
 
   const dir = "src/agent/llm/fixtures";
   mkdirSync(dir, { recursive: true });
@@ -96,14 +107,12 @@ async function main() {
     const started = Date.now();
     const result = await provider.generate(request);
     const file = `${dir}/${which}-${scenario}.json`;
-    writeFileSync(
-      file,
-      JSON.stringify(
-        { recorded: new Date().toISOString(), model: result.model, response: raw },
-        null,
-        2,
-      ) + "\n",
-    );
+    const json = JSON.stringify({
+      recorded: new Date().toISOString(),
+      model: result.model,
+      response: raw,
+    });
+    writeFileSync(file, await format(json, { ...(await resolveConfig(file)), filepath: file }));
     const calls = result.toolCalls.map((c) => `${c.name}(${JSON.stringify(c.input)})`).join(", ");
     console.log(
       `${scenario}: stop=${result.stop} ${Date.now() - started}ms` +

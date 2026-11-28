@@ -1,7 +1,7 @@
 /**
- * Adapter contract test: the same scenarios, run through BOTH adapters from saved provider responses,
- * must give the same result shape. No network. Fixtures: src/agent/llm/fixtures/ (local ones are real
- * recordings from `npm run llm:record -- local`; files with `"recorded": null` are synthetic).
+ * Adapter contract test: the same scenarios, run through EVERY adapter from saved provider responses,
+ * must give the same result shape. No network. Fixtures: src/agent/llm/fixtures/ (real recordings from
+ * `npm run llm:record -- <provider>`; files with `"recorded": null` are synthetic).
  *
  * Lives in src/agent/ (not llm/) because it checks tool arguments against the real tool schemas,
  * and llm/ may not import tools.
@@ -11,6 +11,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { buildClaudeRequest, parseClaudeResponse } from "@/agent/llm/claude";
 import { buildLocalRequest, parseLocalResponse } from "@/agent/llm/local";
+import { buildOpenAiRequest, parseOpenAiResponse } from "@/agent/llm/openai";
 import {
   toAssistantMessage,
   type LlmMessage,
@@ -21,7 +22,7 @@ import {
 import { TOOL_DEFS } from "@/agent/tool-defs";
 import { TOOLS_BY_NAME } from "@/tools";
 
-const PROVIDERS: ProviderName[] = ["claude", "local"];
+const PROVIDERS: ProviderName[] = ["claude", "openai", "local"];
 
 function loadRaw(provider: ProviderName, scenario: string): unknown {
   const url = new URL(`./llm/fixtures/${provider}-${scenario}.json`, import.meta.url);
@@ -30,9 +31,14 @@ function loadRaw(provider: ProviderName, scenario: string): unknown {
 
 function parse(provider: ProviderName, scenario: string): LlmResult {
   const raw = loadRaw(provider, scenario);
-  return provider === "claude"
-    ? parseClaudeResponse(raw as Parameters<typeof parseClaudeResponse>[0])
-    : parseLocalResponse(raw as Parameters<typeof parseLocalResponse>[0]);
+  switch (provider) {
+    case "claude":
+      return parseClaudeResponse(raw as Parameters<typeof parseClaudeResponse>[0]);
+    case "openai":
+      return parseOpenAiResponse(raw as Parameters<typeof parseOpenAiResponse>[0]);
+    case "local":
+      return parseLocalResponse(raw as Parameters<typeof parseLocalResponse>[0]);
+  }
 }
 
 function buildMessages(provider: ProviderName, messages: LlmMessage[]) {
@@ -41,25 +47,38 @@ function buildMessages(provider: ProviderName, messages: LlmMessage[]) {
     messages,
     tools: [...TOOL_DEFS],
   };
-  return provider === "claude"
-    ? buildClaudeRequest(request, { model: "claude-haiku-5-5", effort: "low" }).messages
-    : buildLocalRequest(request, "google/gemma-3-4b").messages;
+  switch (provider) {
+    case "claude":
+      return buildClaudeRequest(request, { model: "claude-haiku-5-5", effort: "low" }).messages;
+    case "openai":
+      return buildOpenAiRequest(request, { model: "gpt-6-luna", effort: "low" }).input as unknown[];
+    case "local":
+      return buildLocalRequest(request, "google/gemma-3-4b").messages;
+  }
 }
 
 /**
  * Read the provider-format request back: which tool calls the assistant made, and which tool results
  * answer them, in order. For Claude, results must sit at the START of the next user message.
+ * For OpenAI, the request is a flat list of items: `function_call` and `function_call_output`.
  */
 function toolPairing(provider: ProviderName, messages: unknown[]) {
   const calls: string[] = [];
   const results: string[] = [];
-  type Block = { type?: string; id?: string; tool_use_id?: string };
+  type Block = { type?: string; id?: string; tool_use_id?: string; call_id?: string };
   type Message = {
     role: string;
     content?: unknown;
     tool_calls?: { id: string }[];
     tool_call_id?: string;
   };
+  if (provider === "openai") {
+    for (const item of messages as Block[]) {
+      if (item.type === "function_call" && item.call_id) calls.push(item.call_id);
+      if (item.type === "function_call_output" && item.call_id) results.push(item.call_id);
+    }
+    return { calls, results };
+  }
   for (const message of messages as Message[]) {
     if (provider === "local") {
       if (message.role === "assistant") calls.push(...(message.tool_calls ?? []).map((c) => c.id));
@@ -101,7 +120,7 @@ const resultShape = z.strictObject({
   }),
   model: z.string().min(1),
   providerData: z.strictObject({
-    provider: z.enum(["claude", "local"]),
+    provider: z.enum(["claude", "openai", "local"]),
     model: z.string().min(1),
     content: z.unknown(),
   }),
@@ -136,10 +155,11 @@ describe.each(PROVIDERS)("%s adapter contract", (provider) => {
 
   // Replay = what the next request sends. Every tool call in it must have exactly one result,
   // and no call may be left without one (the API rejects that, and the conversation is stuck).
-  const replayScenarios =
-    provider === "claude"
-      ? ["text-reply", "tool-call", "after-tool-result", "max-tokens", "refusal"]
-      : ["text-reply", "tool-call", "after-tool-result", "max-tokens", "bad-json"];
+  const replayScenarios = {
+    claude: ["text-reply", "tool-call", "after-tool-result", "max-tokens", "refusal"],
+    openai: ["text-reply", "tool-call", "after-tool-result", "max-tokens", "refusal"],
+    local: ["text-reply", "tool-call", "after-tool-result", "max-tokens", "bad-json"],
+  }[provider];
 
   it.each(replayScenarios)("%s: replays with every tool call answered exactly once", (scenario) => {
     const result = parse(provider, scenario);
@@ -204,6 +224,52 @@ describe("provider-specific contract cases", () => {
       toAssistantMessage(result),
     ]);
     expect(messages[1]).toEqual({ role: "assistant", content: raw.content });
+  });
+
+  it("openai: a refusal has no text and no tool calls", () => {
+    const result = parse("openai", "refusal");
+    expect(result).toMatchObject({ stop: "refusal", text: "", toolCalls: [] });
+  });
+
+  it("openai: replays its own turn unchanged (output items in order)", () => {
+    const raw = loadRaw("openai", "tool-call") as { output: unknown[] };
+    const result = parse("openai", "tool-call");
+    const items = buildMessages("openai", [
+      { role: "user", text: "hi" },
+      toAssistantMessage(result),
+    ]);
+    expect(items.slice(1)).toEqual(raw.output);
+  });
+
+  it("a conversation can switch between Claude and OpenAI: tool calls are rebuilt both ways", () => {
+    const claude = parse("claude", "tool-call");
+    const openaiItems = buildMessages("openai", [
+      { role: "user", text: "hi" },
+      toAssistantMessage(claude),
+    ]) as { type?: string }[];
+    expect(openaiItems.filter((item) => item.type === "function_call")).toEqual(
+      claude.toolCalls.map((call) => ({
+        type: "function_call",
+        call_id: call.id,
+        name: call.name,
+        arguments: JSON.stringify(call.input),
+      })),
+    );
+
+    const openai = parse("openai", "tool-call");
+    const claudeMessages = buildMessages("claude", [
+      { role: "user", text: "hi" },
+      toAssistantMessage(openai),
+    ]);
+    expect(claudeMessages[1]).toEqual({
+      role: "assistant",
+      content: openai.toolCalls.map((call) => ({
+        type: "tool_use",
+        id: call.id,
+        name: call.name,
+        input: call.input,
+      })),
+    });
   });
 
   it("a conversation can switch provider: local tool calls replay on Claude and back", () => {

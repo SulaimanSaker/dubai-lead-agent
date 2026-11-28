@@ -3,6 +3,7 @@
  *
  *   npm run evals -- --provider claude [--reps 3] [--case id1,id2] [--concurrency 4] [--no-judge]
  *   npm run evals -- --provider claude --prompt v3 --variant v2   (a new prompt version: next v<N> folder + change.md)
+ *   npm run evals -- --provider openai [--reps 3]          (gpt-6-luna, needs OPENAI_API_KEY)
  *   npm run evals -- --provider local  [--reps 1]          (LM Studio, free but slow)
  *   npm run evals -- --provider null                        (do-nothing agent: must score ~0)
  *
@@ -66,19 +67,21 @@ function chooseProvider(): { provider: LlmProvider; expectModel?: string; local:
       local: true,
     };
   }
-  if (name !== "claude" && name !== "local")
-    throw new Error(`--provider must be claude, local or null`);
+  if (name !== "claude" && name !== "openai" && name !== "local")
+    throw new Error(`--provider must be claude, openai, local or null`);
+  const modelVariable = { claude: "CLAUDE_MODEL", openai: "OPENAI_MODEL", local: "LMSTUDIO_MODEL" }[
+    name
+  ];
   const config = readLlmConfig({
     ...process.env,
     LLM_PROVIDER: name,
-    ...(values.model &&
-      (name === "claude" ? { CLAUDE_MODEL: values.model } : { LMSTUDIO_MODEL: values.model })),
+    ...(values.model && { [modelVariable]: values.model }),
   });
   const provider = getProvider(config);
-  // Claude must answer with exactly the requested model (a silent fallback would invalidate the comparison).
+  // Cloud models must answer with exactly the requested model (a silent fallback would invalidate the comparison).
   return {
     provider,
-    expectModel: name === "claude" ? provider.model : undefined,
+    expectModel: name === "local" ? undefined : provider.model,
     local: name === "local",
   };
 }

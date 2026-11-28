@@ -1,0 +1,297 @@
+{
+  "recorded": "2026-11-28T20:21:04.542Z",
+  "model": "gpt-6-luna",
+  "response": {
+    "access_programs": null,
+    "background": false,
+    "billing": {
+      "payer": "developer"
+    },
+    "completed_at": 1795897264,
+    "created_at": 1795897262,
+    "error": null,
+    "frequency_penalty": 0,
+    "id": "resp_065e51b2520b31de016b0b37ae500087d0bd66f28dc39ba34f",
+    "image": {
+      "context_compression": "disabled"
+    },
+    "incomplete_details": null,
+    "input_transformations": [],
+    "instructions": "You are a leasing assistant for a Dubai real estate agency. Use the tools to save what the buyer tells you and to search listings. Never invent listings or prices. Keep replies short.\n\nCurrent time in Dubai: Sun 15 Nov 2026, 10:00.",
+    "max_output_tokens": 16000,
+    "max_tool_calls": null,
+    "model": "gpt-6-luna",
+    "moderation": null,
+    "object": "response",
+    "output": [
+      {
+        "content": [
+          {
+            "annotations": [],
+            "logprobs": [],
+            "text": "Hi! I’m the leasing assistant for a Dubai real estate agency. How can I help you today?",
+            "type": "output_text"
+          }
+        ],
+        "id": "msg_065e51b2520b31de016b0b37af64a887d0baa7a541a2605b92",
+        "phase": "final_answer",
+        "role": "assistant",
+        "status": "completed",
+        "type": "message"
+      }
+    ],
+    "parallel_tool_calls": true,
+    "presence_penalty": 0,
+    "previous_response_id": null,
+    "prompt_cache_key": null,
+    "prompt_cache_retention": "24h",
+    "reasoning": {
+      "context": "all_turns",
+      "effort": "low",
+      "mode": "standard",
+      "summary": null
+    },
+    "safety_identifier": null,
+    "service_tier": "default",
+    "status": "completed",
+    "store": false,
+    "temperature": 1,
+    "text": {
+      "format": {
+        "type": "text"
+      },
+      "verbosity": "medium"
+    },
+    "tool_choice": "auto",
+    "tool_usage": {
+      "image_gen": {
+        "input_tokens": 0,
+        "input_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "output_tokens": 0,
+        "output_tokens_details": {
+          "image_tokens": 0,
+          "text_tokens": 0
+        },
+        "total_tokens": 0
+      },
+      "web_search": {
+        "num_requests": 0
+      }
+    },
+    "tools": [
+      {
+        "description": "Search the agency's listings. Use it whenever the buyer describes what they want, before suggesting any property. Returns at most 5 matches, cheapest first. Never mention a property or price that this tool (or get_listing) did not return.",
+        "name": "search_listings",
+        "output_schema": null,
+        "parameters": {
+          "properties": {
+            "area": {
+              "description": "Area or community, e.g. 'Dubai Marina', 'JVC', 'Downtown'. Partial names work.",
+              "maxLength": 60,
+              "minLength": 2,
+              "type": "string"
+            },
+            "beds": {
+              "description": "Exact number of bedrooms. 0 = studio.",
+              "maximum": 10,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "maxPriceAed": {
+              "description": "Maximum price in AED: yearly rent for rentals, total price for sales.",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            "propertyType": {
+              "description": "apartment, villa or townhouse.",
+              "enum": ["apartment", "villa", "townhouse"],
+              "type": "string"
+            },
+            "purpose": {
+              "description": "'rent' (yearly rent) or 'sale' (buying). Leave out only if the buyer hasn't said.",
+              "enum": ["rent", "sale"],
+              "type": "string"
+            },
+            "status": {
+              "description": "'ready' = can move in now, 'off_plan' = still being built.",
+              "enum": ["ready", "off_plan"],
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      },
+      {
+        "description": "Get the full details of one listing: size, features, description, and for off-plan listings the handover date and payment plan (if any — it is listed in features). Use it when the buyer asks about a specific property you found with search_listings. Only state details that appear in the result.",
+        "name": "get_listing",
+        "output_schema": null,
+        "parameters": {
+          "properties": {
+            "listingId": {
+              "description": "The listing id from search_listings, e.g. 'L02'.",
+              "maxLength": 20,
+              "minLength": 1,
+              "type": "string"
+            }
+          },
+          "required": ["listingId"],
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      },
+      {
+        "description": "Save what the buyer has told you about their needs: purpose, areas, bedrooms, budget, timeline, cash or mortgage. Call it as soon as the buyer shares any of these — in the same turn as other tools if needed. Only send fields the buyer actually stated; earlier fields are kept. Returns which fields are still missing.",
+        "name": "update_lead",
+        "output_schema": null,
+        "parameters": {
+          "properties": {
+            "areas": {
+              "description": "Areas the buyer wants, e.g. ['Dubai Marina', 'JLT']. Replaces the previous list.",
+              "items": {
+                "maxLength": 60,
+                "minLength": 2,
+                "type": "string"
+              },
+              "maxItems": 5,
+              "minItems": 1,
+              "type": "array"
+            },
+            "beds": {
+              "description": "Bedrooms wanted. 0 = studio.",
+              "maximum": 10,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "budgetAed": {
+              "description": "Maximum budget in AED: yearly rent for rentals, total price for sales. '120k' = 120000.",
+              "exclusiveMinimum": 0,
+              "maximum": 9007199254740991,
+              "type": "integer"
+            },
+            "financing": {
+              "description": "'cash' or 'mortgage'.",
+              "enum": ["cash", "mortgage"],
+              "type": "string"
+            },
+            "purpose": {
+              "description": "'rent' or 'sale' (buying).",
+              "enum": ["rent", "sale"],
+              "type": "string"
+            },
+            "timeline": {
+              "description": "When they want to move or buy: asap, 1_3_months, 3_6_months, 6_plus_months, browsing.",
+              "enum": ["asap", "1_3_months", "3_6_months", "6_plus_months", "browsing"],
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      },
+      {
+        "description": "List free viewing times (1 hour each, Dubai time). Use it before booking, then offer the buyer 2–3 options. The agent works Monday–Saturday, 10:00–18:00, and books up to 60 days ahead.",
+        "name": "get_available_slots",
+        "output_schema": null,
+        "parameters": {
+          "properties": {
+            "days": {
+              "default": 3,
+              "description": "How many days to check (1–7). Default 3.",
+              "maximum": 7,
+              "minimum": 1,
+              "type": "integer"
+            },
+            "fromDate": {
+              "description": "First day to check, YYYY-MM-DD in Dubai time. Leave out to start today.",
+              "format": "date",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))$",
+              "type": "string"
+            }
+          },
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      },
+      {
+        "description": "Book a viewing of one listing at a free time. Only use a time from get_available_slots, and only after the buyer has agreed to that time. Confirm the booking to the buyer using the returned label.",
+        "name": "book_viewing",
+        "output_schema": null,
+        "parameters": {
+          "properties": {
+            "listingId": {
+              "description": "Listing id, e.g. 'L02'.",
+              "maxLength": 20,
+              "minLength": 1,
+              "type": "string"
+            },
+            "startsAt": {
+              "description": "Start time exactly as returned by get_available_slots, e.g. '2026-11-17T10:00:00+04:00'.",
+              "format": "date-time",
+              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z|([+-](?:[01]\\d|2[0-3]):[0-5]\\d)))$",
+              "type": "string"
+            }
+          },
+          "required": ["listingId", "startsAt"],
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      },
+      {
+        "description": "Hand the conversation to a human agent. Use it when the buyer wants to negotiate the price, complains, asks for a person, or when you can't help after trying. After calling it, tell the buyer a human agent will contact them — don't promise a specific time.",
+        "name": "handoff_to_human",
+        "output_schema": null,
+        "parameters": {
+          "properties": {
+            "reason": {
+              "description": "negotiation, complaint, asked_for_human, or other.",
+              "enum": ["negotiation", "complaint", "asked_for_human", "other"],
+              "type": "string"
+            },
+            "summary": {
+              "description": "2–3 sentences for the human agent: what the buyer wants and why you are handing off.",
+              "maxLength": 500,
+              "minLength": 10,
+              "type": "string"
+            }
+          },
+          "required": ["reason", "summary"],
+          "type": "object"
+        },
+        "strict": false,
+        "type": "function"
+      }
+    ],
+    "top_logprobs": 0,
+    "top_p": 0.98,
+    "truncation": "disabled",
+    "usage": {
+      "input_tokens": 1466,
+      "input_tokens_details": {
+        "cache_write_tokens": 1463,
+        "cache_write_tokens_details": {
+          "ttl_12h_tokens": 0,
+          "ttl_30m_tokens": 1463
+        },
+        "cached_tokens": 0
+      },
+      "output_tokens": 25,
+      "output_tokens_details": {
+        "reasoning_tokens": 0
+      },
+      "total_tokens": 1491
+    },
+    "user": null,
+    "metadata": {},
+    "output_text": "Hi! I’m the leasing assistant for a Dubai real estate agency. How can I help you today?"
+  }
+}

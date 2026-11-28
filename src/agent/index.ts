@@ -42,7 +42,12 @@ export function getLead(leadId: string): Promise<LeadDetail | null> {
 /** Which model answers, for a small label in the UI. Reads settings only; creates no client. */
 export function getModelInfo(): { provider: string; model: string } {
   const config = readLlmConfig();
-  return config.LLM_PROVIDER === "claude"
-    ? { provider: "Claude", model: config.CLAUDE_MODEL }
-    : { provider: "Local (LM Studio)", model: config.LMSTUDIO_MODEL };
+  switch (config.LLM_PROVIDER) {
+    case "claude":
+      return { provider: "Claude", model: config.CLAUDE_MODEL };
+    case "openai":
+      return { provider: "OpenAI", model: config.OPENAI_MODEL };
+    case "local":
+      return { provider: "Local (LM Studio)", model: config.LMSTUDIO_MODEL };
+  }
 }

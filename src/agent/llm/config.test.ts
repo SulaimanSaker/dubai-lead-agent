@@ -9,6 +9,9 @@ describe("readLlmConfig", () => {
       ANTHROPIC_API_KEY: undefined,
       CLAUDE_MODEL: "claude-haiku-5-5",
       CLAUDE_EFFORT: "low",
+      OPENAI_API_KEY: undefined,
+      OPENAI_MODEL: "gpt-6-luna",
+      OPENAI_EFFORT: "low",
       LMSTUDIO_BASE_URL: "http://localhost:1234/v1",
       LMSTUDIO_MODEL: "google/gemma-3-4b",
     });
@@ -23,8 +26,13 @@ describe("readLlmConfig", () => {
 
   it("names every invalid variable in one error", () => {
     expect(() =>
-      readLlmConfig({ LLM_PROVIDER: "gpt", CLAUDE_EFFORT: "extreme", LMSTUDIO_BASE_URL: "nope" }),
-    ).toThrow(/LLM_PROVIDER[\s\S]*CLAUDE_EFFORT[\s\S]*LMSTUDIO_BASE_URL/);
+      readLlmConfig({
+        LLM_PROVIDER: "gpt",
+        CLAUDE_EFFORT: "extreme",
+        OPENAI_EFFORT: "minimal",
+        LMSTUDIO_BASE_URL: "nope",
+      }),
+    ).toThrow(/LLM_PROVIDER[\s\S]*CLAUDE_EFFORT[\s\S]*OPENAI_EFFORT[\s\S]*LMSTUDIO_BASE_URL/);
   });
 });
 
@@ -33,6 +41,10 @@ describe("getProvider", () => {
     expect(getProvider(readLlmConfig({ LLM_PROVIDER: "claude" }))).toMatchObject({
       name: "claude",
       model: "claude-haiku-5-5",
+    });
+    expect(getProvider(readLlmConfig({ LLM_PROVIDER: "openai" }))).toMatchObject({
+      name: "openai",
+      model: "gpt-6-luna",
     });
     expect(getProvider(readLlmConfig({}))).toMatchObject({
       name: "local",

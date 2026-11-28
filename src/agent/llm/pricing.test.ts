@@ -47,6 +47,27 @@ describe("modelCallCostUsd", () => {
     expect(modelCallCostUsd("claude", "claude-opus-5-5", usage(0, 1_000_000))).toBe(20);
   });
 
+  it("prices gpt-6-luna, cache reads at 0.1x and writes at 1.25x", () => {
+    // The real recorded tool-call turn: 1,474 input (1,451 cached reads, 20 writes), 89 output.
+    expect(modelCallCostUsd("openai", "gpt-6-luna", usage(1_474, 89, 1_451, 20))).toBeCloseTo(
+      (3 * 0.1 + 1_451 * 0.01 + 20 * 0.125 + 89 * 0.5) / 1e6,
+      10,
+    );
+  });
+
+  it("uses gpt-6-luna's long-prompt price above 272K input tokens (2x input, 1.5x output)", () => {
+    expect(modelCallCostUsd("openai", "gpt-6-luna", usage(272_000, 0))).toBeCloseTo(0.0272, 10);
+    expect(modelCallCostUsd("openai", "gpt-6-luna", usage(300_000, 100_000))).toBeCloseTo(
+      0.06 + 0.075,
+      10,
+    );
+  });
+
+  it("looks prices up per provider (a model name under the wrong provider is unknown)", () => {
+    expect(modelCallCostUsd("claude", "gpt-6-luna", usage(5_000, 500))).toBeNull();
+    expect(modelCallCostUsd("openai", "claude-haiku-5-5", usage(5_000, 500))).toBeNull();
+  });
+
   it("is 0 for local models and null (not a guess) for unknown models", () => {
     expect(modelCallCostUsd("local", "google/gemma-3-4b", usage(5_000, 500))).toBe(0);
     expect(modelCallCostUsd("claude", "claude-future-9", usage(5_000, 500))).toBeNull();

@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { LlmMessage } from "@/agent/llm";
+import { PROVIDER_NAMES } from "@/agent/llm/types";
 import type { Db } from "@/db/client";
 import { messages } from "@/db/schema";
 
@@ -37,7 +38,7 @@ const storedMessageSchema = z.discriminatedUnion("role", [
     text: z.string(),
     toolCalls: z.array(toolCallSchema),
     providerData: z
-      .object({ provider: z.enum(["claude", "local"]), model: z.string(), content: z.unknown() })
+      .object({ provider: z.enum(PROVIDER_NAMES), model: z.string(), content: z.unknown() })
       .optional(),
   }),
   z.object({

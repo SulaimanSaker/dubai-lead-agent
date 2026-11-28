@@ -1,6 +1,6 @@
 ---
 name: add-llm-provider
-description: Add or change a model provider adapter in src/agent/llm/ (e.g. Claude via the Anthropic SDK, a local model via LM Studio) behind the LlmProvider interface, with a contract test. Use when connecting a new model or changing how a provider is called.
+description: Add or change a model provider adapter in src/agent/llm/ (e.g. Claude via the Anthropic SDK, OpenAI via the Responses API, a local model via LM Studio) behind the LlmProvider interface, with a contract test. Use when connecting a new model or changing how a provider is called.
 ---
 
 # Add an LLM provider adapter
@@ -20,9 +20,13 @@ The rest of the app must not know which model is running.
 3. **For Claude:** use the official Anthropic SDK (`@anthropic-ai/sdk`) — not an OpenAI-compatible shim.
    Load the `claude-api` skill first for current API details (model IDs, thinking/effort settings, tool use, refusals).
 4. **For LM Studio:** use its OpenAI-compatible endpoint (`LMSTUDIO_BASE_URL`, default `http://localhost:1234/v1`).
+   **For OpenAI:** use the Responses API (`openai.ts`); Chat Completions only allows tools with reasoning off.
+   See ADR 0008.
 5. **Register** it in `src/agent/llm/index.ts` under a new `LLM_PROVIDER` value; add the variable to `.env.example`.
 6. **Contract test** `src/agent/llm/<provider>.test.ts`: feed a recorded provider response (no network) through the
    adapter and assert the output shape matches the other adapters (text and/or tool calls with valid arguments).
+   Record fixtures with `npm run llm:record -- <provider>` and add the provider to `src/agent/llm-contract.test.ts`.
+   Add its prices to `src/agent/llm/pricing.ts`, and its name to `PROVIDER_NAMES` in `types.ts`.
 7. **Run evals** with `--provider <name>` and add the row to the model comparison table in `README.md`.
 
 ## Rules

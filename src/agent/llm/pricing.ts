@@ -1,10 +1,11 @@
 import type { LlmUsage, ProviderName } from "@/agent/llm/types";
 
 /**
- * USD per million tokens. Source: Anthropic's price list for the Claude API, checked 2026-11-17.
- * Update this table (and its date) when prices change. Costs shown anywhere in the app are estimates from it.
+ * USD per million tokens. Sources: Anthropic's price list for the Claude API (checked 2026-11-17) and OpenAI's
+ * gpt-6-luna model page (checked 2026-11-29). Update these tables (and the dates) when prices change.
+ * Costs shown anywhere in the app are estimates from them.
  */
-export const PRICES_CHECKED_ON = "2026-11-17";
+export const PRICES_CHECKED_ON = { claude: "2026-11-17", openai: "2026-11-29" } as const;
 
 interface ModelPrice {
   input: number;
@@ -29,7 +30,24 @@ const CLAUDE_PRICES: Record<string, ModelPrice> = {
   "claude-opus-5-5": { input: 4, output: 20, cacheRead: 0.05 },
 };
 
-/** 5-minute cache writes cost 1.25× the input price on all of them. */
+const OPENAI_PRICES: Record<string, ModelPrice> = {
+  // Cached input $0.01 / M (0.1×), cache writes $0.125 / M (1.25×). Above 272K input tokens the whole request
+  // costs 2× input and cache rates, 1.5× output. The model page lists one cache-write price; responses split writes
+  // into 30-minute and 12-hour retention (we saw 30-minute only), so a different 12-hour price isn't modelled.
+  "gpt-6-luna": {
+    input: 0.1,
+    output: 0.5,
+    cacheRead: 0.1,
+    longPrompt: { aboveInputTokens: 272_000, input: 0.2, output: 0.75 },
+  },
+};
+
+const PRICES: Record<Exclude<ProviderName, "local">, Record<string, ModelPrice>> = {
+  claude: CLAUDE_PRICES,
+  openai: OPENAI_PRICES,
+};
+
+/** Cache writes cost 1.25× the input price on all of them (Claude: 5-minute writes). */
 const CACHE_WRITE = 1.25;
 
 /**
@@ -43,7 +61,7 @@ export function modelCallCostUsd(
   usage: LlmUsage,
 ): number | null {
   if (provider === "local") return 0;
-  const price = CLAUDE_PRICES[model];
+  const price = PRICES[provider][model];
   if (!price) return null;
 
   const long = price.longPrompt && usage.inputTokens > price.longPrompt.aboveInputTokens;

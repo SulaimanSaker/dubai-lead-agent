@@ -1,13 +1,15 @@
 /**
  * Provider-neutral types for talking to a model. Everything outside src/agent/llm/ uses only these,
- * so the same agent runs on Claude or the local model. See docs/decisions/0002-model-layer.md.
+ * so the same agent runs on Claude, OpenAI or the local model. See docs/decisions/0002-model-layer.md.
  */
 
-export type ProviderName = "claude" | "local";
+export const PROVIDER_NAMES = ["claude", "openai", "local"] as const;
+export type ProviderName = (typeof PROVIDER_NAMES)[number];
 
 /**
  * The provider's own copy of an assistant turn, stored with the conversation and replayed unchanged.
- * Claude needs this: its reasoning (thinking blocks) must be sent back exactly as received.
+ * Claude and OpenAI need this: their reasoning (thinking blocks, reasoning items) must be sent back exactly
+ * as received.
  * Must be JSON-serializable, because conversations are saved in the database.
  */
 export interface ProviderData {

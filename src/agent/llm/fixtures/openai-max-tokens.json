@@ -1,0 +1,46 @@
+{
+  "recorded": null,
+  "note": "Synthetic edge case (a real run cannot produce it on demand), in the shape of the recorded openai fixtures: cut off mid tool call, after a reasoning item.",
+  "model": "gpt-6-luna",
+  "response": {
+    "id": "resp_synthetic_cut",
+    "object": "response",
+    "created_at": 1795897266,
+    "status": "incomplete",
+    "incomplete_details": { "reason": "max_output_tokens" },
+    "error": null,
+    "model": "gpt-6-luna",
+    "output": [
+      {
+        "id": "rs_synthetic_cut",
+        "type": "reasoning",
+        "summary": [],
+        "encrypted_content": "gAAAAA-synthetic-encrypted-reasoning",
+        "status": "completed"
+      },
+      {
+        "id": "msg_synthetic_cut",
+        "type": "message",
+        "role": "assistant",
+        "status": "incomplete",
+        "phase": "commentary",
+        "content": [{ "type": "output_text", "text": "Here are the details of", "annotations": [] }]
+      },
+      {
+        "id": "fc_synthetic_cut",
+        "type": "function_call",
+        "call_id": "call_synthetic_cut",
+        "name": "get_listing",
+        "arguments": "{\"listingId\": \"L0",
+        "status": "incomplete"
+      }
+    ],
+    "usage": {
+      "input_tokens": 1474,
+      "input_tokens_details": { "cache_write_tokens": 0, "cached_tokens": 1451 },
+      "output_tokens": 16000,
+      "output_tokens_details": { "reasoning_tokens": 15980 },
+      "total_tokens": 17474
+    }
+  }
+}

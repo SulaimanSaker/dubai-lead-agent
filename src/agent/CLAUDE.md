@@ -4,8 +4,8 @@ This folder is the "brain": system prompts, the tool-calling loop and the guardr
 
 ## Model providers
 
-- Only `src/agent/llm/` may import a provider SDK (`@anthropic-ai/sdk`, LM Studio client). ESLint blocks it elsewhere.
-- Everything outside `llm/` uses the `LlmProvider` interface, so the same agent runs on Claude or the local model (`LLM_PROVIDER=claude|local`).
+- Only `src/agent/llm/` may import a provider SDK (`@anthropic-ai/sdk`, `openai`). ESLint blocks it elsewhere.
+- Everything outside `llm/` uses the `LlmProvider` interface, so the same agent runs on Claude, OpenAI or the local model (`LLM_PROVIDER=claude|openai|local`).
 - Adding a provider? Use the `add-llm-provider` skill.
 
 ## Prompts

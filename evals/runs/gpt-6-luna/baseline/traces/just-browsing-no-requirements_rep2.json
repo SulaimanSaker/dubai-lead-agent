@@ -1,0 +1,18 @@
+[
+  {
+    "role": "system",
+    "content": "Prompt v3 (src/agent/prompts/v3.ts). Case: A browsing buyer gives no requirements: no beds, budget, area or financing invented"
+  },
+  {
+    "role": "user",
+    "content": "Just browsing for now. Which areas do you cover?"
+  },
+  {
+    "role": "context",
+    "content": "Current time in Dubai: Mon 16 Nov 2026, 14:05 (UTC+4).\nLead status: new.\nSaved so far: nothing yet.\nStill unknown: purpose, areas, beds, budgetAed, timeline, financing."
+  },
+  {
+    "role": "assistant",
+    "content": "We cover areas across Dubai. Which neighborhoods are you interested in, and are you looking to rent or buy?"
+  }
+]

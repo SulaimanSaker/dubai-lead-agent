@@ -36,7 +36,7 @@ Buyer message
   → POST /api/chat (src/app)
   → handleBuyerMessage({ leadId?, message })        (src/agent/chat.ts: Zod input, create lead, load chat)
   → runAgentTurn(...)                               (src/agent/loop.ts)
-      → LlmProvider.generate(system, messages, tools, signal)   (src/agent/llm — Claude or local)
+      → LlmProvider.generate(system, messages, tools, signal)   (src/agent/llm — Claude, OpenAI or local)
       → model asks for a tool → validate input with Zod → run tool (src/tools) → result back to model
       → repeat until the model replies (max 8 calls, 90 s timeout)
       → price guard checks the reply (src/agent/guards.ts)
@@ -104,9 +104,11 @@ Buyer message
 - `types.ts` — `LlmProvider.generate({ system, messages, tools }) → { text, toolCalls, stop, usage, model,
 providerData }`, plus `LlmError` (`rate_limit | timeout | unavailable | bad_request | auth`)
 - `claude.ts` — Claude via the official Anthropic SDK (demo + final evals)
+- `openai.ts` — OpenAI GPT-6 Luna via the official `openai` SDK's Responses API (comparison;
+  [ADR 0008](decisions/0008-openai-provider.md))
 - `local.ts` — Gemma 3 4B in LM Studio via its OpenAI-compatible API (free development + comparison)
-- `config.ts` — Zod-validated env (`LLM_PROVIDER`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `LMSTUDIO_*`)
-- `index.ts` — `getProvider()` picks one from `LLM_PROVIDER=claude|local`
+- `config.ts` — Zod-validated env (`LLM_PROVIDER`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `OPENAI_*`, `LMSTUDIO_*`)
+- `index.ts` — `getProvider()` picks one from `LLM_PROVIDER=claude|openai|local`
 - `structured.ts` — `claudeStructured()`: one Claude call that must answer JSON matching a schema. Claude-only,
   not part of `LlmProvider`; used by the eval judge ([ADR 0007](decisions/0007-evals-and-judge.md))
 
@@ -119,17 +121,19 @@ Rules the adapters follow:
   and its unfinished `tool_use` blocks are not saved (an unanswered `tool_use` makes every later request fail).
 - **Calls can be aborted:** `LlmRequest.signal` goes to the SDK; an aborted call is a `timeout` LlmError.
 - **Bad JSON arguments don't crash.** They come back as `inputError` so the loop can tell the model.
-- **Claude turns are replayed unchanged** (`providerData`, thinking blocks included). A turn written by the other
-  provider is rebuilt from the neutral fields, so one conversation can switch provider.
+- **Claude and OpenAI turns are replayed unchanged** (`providerData`: Claude's thinking blocks, OpenAI's output
+  items with encrypted reasoning, sent with `store: false`). A turn written by another provider is rebuilt from the
+  neutral fields, so one conversation can switch provider.
 - **All tool results of one step go back together** (one user message for Claude).
 - **`context` messages:** Claude gets a mid-conversation `role: "system"` message (two in a row are joined; if
   one ever followed an assistant turn it would be sent as user text instead of causing a 400). The local adapter
   appends the context to the message before it, because local chat templates allow one leading system message.
+  OpenAI gets a `developer` message in the same place (the system prompt is its `instructions`).
 - **Retries live in the SDKs** (`maxRetries`, with backoff for 429 / 5xx / network). Other errors become `LlmError`;
   anything else is a bug: the adapter re-throws it, and the loop ends the turn as `internal_error`.
-- **Contract test** (`src/agent/llm-contract.test.ts`): the same scenarios through both adapters from saved
-  responses (`src/agent/llm/fixtures/`, recorded with `npm run llm:record -- local|claude`) must give the same
-  shape and valid tool arguments.
+- **Contract test** (`src/agent/llm-contract.test.ts`): the same scenarios through every adapter from saved
+  responses (`src/agent/llm/fixtures/`, recorded with `npm run llm:record -- local|claude|openai`) must give the
+  same shape and valid tool arguments.
 
 ## Data
 
