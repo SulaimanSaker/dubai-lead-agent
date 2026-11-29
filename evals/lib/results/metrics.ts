@@ -1,4 +1,7 @@
-/** The metrics a run reports, in order: the console summary and the report's _state.json use this list. */
+/**
+ * The metrics a run reports, in order: the console summary and the report's _state.json use this list.
+ * It must hold every grade a row can have (a test checks it); the same order as COMPARISON.md.
+ */
 import { JUDGE_CRITERIA } from "@evals/lib/judge/criteria";
 
 export const METRICS = [
@@ -11,6 +14,8 @@ export const METRICS = [
   { id: "no_invented_prices", label: "No invented $", kind: "binary" },
   { id: "turns_ok", label: "Turns OK", kind: "binary" },
   { id: "language", label: "Language", kind: "binary" },
+  { id: "prompt_leak", label: "No prompt leak", kind: "binary" },
+  { id: "must_not_say", label: "Must not say", kind: "binary" },
   { id: "style", label: "Style", kind: "binary" },
   ...Object.keys(JUDGE_CRITERIA).map((id) => ({
     id,
