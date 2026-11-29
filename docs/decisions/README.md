@@ -18,4 +18,4 @@ New ADRs: use the `write-adr` skill. Never edit an accepted ADR's decision — w
 | 0011 | [Knowledge search (BM25), and the tool list as part of the prompt version](0011-knowledge-search-and-versioned-tools.md)  | accepted |
 | 0012 | [Handoff rules in code, and a safety floor after the loop](0012-handoff-rules-and-safety-floor.md)                        | accepted |
 | 0013 | [Replies may only claim bookings and handoffs that happened](0013-claims-guard.md)                                        | accepted |
-| 0014 | [Prompt-injection defences in code: budget source, payment check, listing-text filter](0014-prompt-injection-defences.md) | proposed |
+| 0014 | [Prompt-injection defences in code: budget source, payment check, listing-text filter](0014-prompt-injection-defences.md) | accepted |

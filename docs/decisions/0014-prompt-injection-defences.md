@@ -1,6 +1,6 @@
 # 0014 — Prompt-injection defences in code: budget source, payment check, listing-text filter
 
-- **Status:** proposed
+- **Status:** accepted (2026-11-29)
 - **Date:** 2026-11-29
 
 ## Context

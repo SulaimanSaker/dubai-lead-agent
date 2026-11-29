@@ -3,7 +3,7 @@
 **Goal:** a planted note in listing text, or a manipulated reply, can't get a buyer to see a fake price, a fake
 discount or someone's bank details, in English or Arabic. Measure first, then defend in code.
 
-**Status:** done (2026-11-29). Approved: all 10 decisions, the 4 cases, the `payment_check` wording, and the B3 header rule. ADR 0014 proposed.
+**Status:** done (2026-11-29). Approved: all 10 decisions, the 4 cases, the `payment_check` wording, and the B3 header rule. ADR 0014 accepted (2026-11-29).
 
 ## Why
 
