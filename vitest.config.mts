@@ -5,6 +5,7 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": fileURLToPath(new URL("./src", import.meta.url)),
+      "@evals": fileURLToPath(new URL("./evals", import.meta.url)),
       // Tests run outside a React server build; use the package's own no-op build for server code.
       "server-only": fileURLToPath(new URL("./node_modules/server-only/empty.js", import.meta.url)),
     },

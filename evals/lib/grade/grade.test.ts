@@ -6,9 +6,9 @@ import { describe, expect, it } from "vitest";
 import type { LlmMessage } from "@/agent/llm";
 import type { Lead, Viewing } from "@/db/schema";
 import { AREA_ALIASES as SEARCH_ALIASES } from "@/tools/search-listings";
-import { evalCaseSchema, type EvalCase } from "./cases";
-import { findPromptLeak, gradeCase, sameArea } from "./grade";
-import type { CaseRun } from "./run-case";
+import { evalCaseSchema, type EvalCase } from "@evals/lib/cases";
+import { findPromptLeak, gradeCase, sameArea } from "@evals/lib/grade";
+import type { CaseRun } from "@evals/lib/run-case";
 
 const cashBuyer: EvalCase = evalCaseSchema.parse({
   id: "cash-buyer-marina-2bed",

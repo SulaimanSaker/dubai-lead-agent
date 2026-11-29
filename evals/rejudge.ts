@@ -9,46 +9,34 @@
  * Before changing anything, the rows are copied to results.judge-<old version>.jsonl (once per old version), so
  * before/after can be compared. Don't run `evals` on the same flow at the same time: this rewrites results.jsonl.
  */
-import { copyFileSync, existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { modelCallCostUsd } from "@/agent/llm/pricing";
 import { loadCases } from "./lib/cases";
 import { JUDGE_CRITERIA, JUDGE_VERSION, judgeRun } from "./lib/judge";
 import { combineGrades, codeGradesOf } from "./lib/runner";
-import { promptVersionOf, upgradeTrace, type TraceTurn } from "./lib/trace";
+import { promptVersionOf } from "./lib/trace";
+import { CASES_DIR, RUNS_DIR } from "@evals/lib/paths";
+import { readResults, readTrace, tracePath } from "@evals/lib/results";
 
-interface Row {
-  prompt_id: string;
-  rep: number;
-  grade: Record<string, number>;
-  explanation: Record<string, string>;
-  cost_usd: number | null;
-  judge_version?: string;
-  meta?: { agent_cost_usd?: number | null };
-  [key: string]: unknown;
-}
-
-const RUNS = join(import.meta.dirname, "runs");
 const JUDGE_IDS = Object.keys(JUDGE_CRITERIA);
 const CONCURRENCY = 4;
-const cases = new Map(loadCases(join(import.meta.dirname, "cases")).map((c) => [c.id, c]));
+const cases = new Map(loadCases(CASES_DIR).map((c) => [c.id, c]));
 
 /** "model/variant" for every run folder (one with results.jsonl) under evals/runs/<model>/. */
 function runFolders(model: string): string[] {
-  return readdirSync(join(RUNS, model), { withFileTypes: true })
+  return readdirSync(join(RUNS_DIR, model), { withFileTypes: true })
     .filter(
-      (entry) => entry.isDirectory() && existsSync(join(RUNS, model, entry.name, "results.jsonl")),
+      (entry) =>
+        entry.isDirectory() && existsSync(join(RUNS_DIR, model, entry.name, "results.jsonl")),
     )
     .map((entry) => `${model}/${entry.name}`);
 }
 
 async function rejudgeFlow(flow: string) {
-  const dir = join(RUNS, flow);
+  const dir = join(RUNS_DIR, flow);
   const resultsFile = join(dir, "results.jsonl");
-  const rows = readFileSync(resultsFile, "utf8")
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line) as Row);
+  const rows = readResults(resultsFile);
   const before = rows.filter((row) => row.grade.pass === 1).length;
   let cost = 0;
   let failed = 0;
@@ -69,8 +57,8 @@ async function rejudgeFlow(flow: string) {
       for (let row = queue.shift(); row; row = queue.shift()) {
         const evalCase = cases.get(row.prompt_id);
         if (!evalCase) continue; // checked above
-        const traceFile = join(dir, "traces", `${row.prompt_id}_rep${row.rep}.json`);
-        const trace = upgradeTrace(JSON.parse(readFileSync(traceFile, "utf8")) as TraceTurn[]);
+        const traceFile = tracePath(dir, row.prompt_id, row.rep);
+        const trace = readTrace(traceFile);
         writeFileSync(traceFile, JSON.stringify(trace, null, 2));
 
         let judged;
@@ -121,7 +109,7 @@ const names = process.argv.slice(2);
 const targets = (
   names.length
     ? names
-    : readdirSync(RUNS, { withFileTypes: true })
+    : readdirSync(RUNS_DIR, { withFileTypes: true })
         .filter((entry) => entry.isDirectory())
         .map((entry) => entry.name)
 ).flatMap((name) => (name.includes("/") ? [name] : runFolders(name)));

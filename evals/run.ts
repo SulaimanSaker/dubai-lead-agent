@@ -24,6 +24,7 @@ import { loadCases } from "./lib/cases";
 import { defaultVariant, VARIANT_NAME } from "./lib/variants";
 import { JUDGE_CRITERIA, JUDGE_MODEL, judgeRun } from "./lib/judge";
 import { runEval } from "./lib/runner";
+import { CASES_DIR, RUNS_DIR } from "@evals/lib/paths";
 
 const { values } = parseArgs({
   options: {
@@ -95,13 +96,11 @@ async function main() {
       : undefined;
   if (!prompt) throw new Error(`--prompt must be one of: ${Object.keys(PROMPTS).join(", ")}`);
   const ids = values.case?.split(",").map((id) => id.trim());
-  const cases = loadCases(join(import.meta.dirname, "cases")).filter(
-    (c) => !ids || ids.includes(c.id),
-  );
+  const cases = loadCases(CASES_DIR).filter((c) => !ids || ids.includes(c.id));
   if (cases.length === 0) throw new Error(`No cases match --case ${values.case}`);
 
   const flow = provider.model.replace(/^.*\//, "").replace(/[^a-z0-9.-]+/gi, "-");
-  const flowDir = join(import.meta.dirname, "runs", flow);
+  const flowDir = join(RUNS_DIR, flow);
   const variant = values.variant ?? defaultVariant(flowDir, prompt.version);
   if (!VARIANT_NAME.test(variant)) {
     throw new Error(

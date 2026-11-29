@@ -36,7 +36,14 @@ const NO_PARENT_RELATIVE = [
   {
     group: ["../*"],
     message:
-      "Use the @/ alias instead of ../ imports, so layer boundaries stay visible and enforceable.",
+      "Use the @/ (src) or @evals/ alias instead of ../ imports, so layer boundaries stay visible and enforceable.",
+  },
+];
+
+const NO_EVALS = [
+  {
+    group: ["@evals", "@evals/*"],
+    message: "src/ must not import evals/: evals test the app, never the other way round.",
   },
 ];
 
@@ -45,7 +52,16 @@ const layer = (names, why) => ({
   message: why,
 });
 
-const restrict = (...patterns) => ["error", { patterns: [...NO_PARENT_RELATIVE, ...patterns] }];
+/** For src/: no ../ imports, never evals/. */
+const restrict = (...patterns) => [
+  "error",
+  { patterns: [...NO_PARENT_RELATIVE, ...NO_EVALS, ...patterns] },
+];
+/** For evals/ and scripts/: no ../ imports (they may import evals/ through @evals/). */
+const restrictEvals = (...patterns) => [
+  "error",
+  { patterns: [...NO_PARENT_RELATIVE, ...patterns] },
+];
 
 const eslintConfig = defineConfig([
   ...nextVitals,
@@ -59,10 +75,14 @@ const eslintConfig = defineConfig([
     },
   },
 
-  // Default for all source files: no provider SDKs, no ../ imports.
+  // Default for all source files: no provider SDKs, no ../ imports; src/ never imports evals/.
   {
-    files: ["src/**/*.{ts,tsx}", "evals/**/*.ts", "scripts/**/*.ts"],
+    files: ["src/**/*.{ts,tsx}"],
     rules: { "no-restricted-imports": restrict(...PROVIDER_SDKS, ...TRACING_SDKS) },
+  },
+  {
+    files: ["evals/**/*.ts", "scripts/**/*.ts"],
+    rules: { "no-restricted-imports": restrictEvals(...PROVIDER_SDKS, ...TRACING_SDKS) },
   },
   // app: UI + routes. Talks to the agent only — never to tools or db directly.
   {
@@ -155,7 +175,7 @@ const eslintConfig = defineConfig([
   {
     files: ["evals/**/*.ts"],
     rules: {
-      "no-restricted-imports": restrict(
+      "no-restricted-imports": restrictEvals(
         ...PROVIDER_SDKS,
         ...TRACING_SDKS,
         layer(["app"], "evals/ test the agent, not the UI: they must not import from app/."),

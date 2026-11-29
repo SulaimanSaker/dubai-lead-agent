@@ -10,7 +10,8 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { JUDGE_CRITERIA } from "./lib/judge";
-import { upgradeTrace, type TraceTurn } from "./lib/trace";
+import { CALIBRATION_DIR, RUNS_DIR } from "@evals/lib/paths";
+import { readResults, readTrace, tracePath } from "@evals/lib/results";
 
 const [command, flow] = process.argv.slice(2);
 if ((command !== "write" && command !== "score") || !flow) {
@@ -18,22 +19,13 @@ if ((command !== "write" && command !== "score") || !flow) {
   process.exit(1);
 }
 
-const runDir = join(import.meta.dirname, "runs", flow, "baseline");
-const sheet = join(import.meta.dirname, "calibration", `${flow}.md`);
+const runDir = join(RUNS_DIR, flow, "baseline");
+const sheet = join(CALIBRATION_DIR, `${flow}.md`);
 const criteria = Object.keys(JUDGE_CRITERIA);
 
-interface Row {
-  prompt_id: string;
-  rep: number;
-  grade: Record<string, number>;
-  explanation: Record<string, string>;
-}
-
-const rows = readFileSync(join(runDir, "results.jsonl"), "utf8")
-  .split("\n")
-  .filter(Boolean)
-  .map((line) => JSON.parse(line) as Row)
-  .filter((row) => criteria.every((id) => typeof row.grade[id] === "number"));
+const rows = readResults(join(runDir, "results.jsonl")).filter((row) =>
+  criteria.every((id) => typeof row.grade[id] === "number"),
+);
 
 const clip = (text: string, max = 300) =>
   text.replace(/\s+/g, " ").slice(0, max) + (text.length > max ? " …" : "");
@@ -49,11 +41,7 @@ if (command === "write") {
     "",
   ];
   for (const row of rows) {
-    const trace = upgradeTrace(
-      JSON.parse(
-        readFileSync(join(runDir, "traces", `${row.prompt_id}_rep${row.rep}.json`), "utf8"),
-      ) as TraceTurn[],
-    );
+    const trace = readTrace(tracePath(runDir, row.prompt_id, row.rep));
     out.push(`## ${row.prompt_id} (rep ${row.rep})`, "");
     for (const turn of trace) {
       if (turn.role === "user") out.push(`- **Buyer:** ${turn.content}`);
@@ -70,7 +58,7 @@ if (command === "write") {
     }
     out.push("", ...criteria.map((id) => `${id}: ?`), "");
   }
-  mkdirSync(join(import.meta.dirname, "calibration"), { recursive: true });
+  mkdirSync(CALIBRATION_DIR, { recursive: true });
   if (existsSync(sheet)) {
     console.error(
       `${sheet} already exists; not overwriting labels. Delete it first to start over.`,

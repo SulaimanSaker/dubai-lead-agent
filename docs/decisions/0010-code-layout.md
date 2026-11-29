@@ -22,7 +22,10 @@ Big mixed files are slow to review and hard to explain.
 - Every provider adapter has the same three files: `provider.ts`, `request.ts`, `response.ts`.
 - All tracing code lives in `src/agent/tracing/`. The agent only knows `tracing/types.ts`; the Langfuse SDK is
   allowed only in `tracing/langfuse/` (ESLint).
-- One shared type for a saved eval row (`evals/lib/results/row.ts`).
+- One shared type for a saved eval row (`evals/lib/results/row.ts`), and one place for the eval data paths
+  (`evals/lib/paths.ts`).
+- A second import alias, `@evals/*` → `evals/*` (tsconfig + Vitest), because `evals/lib/` now has subfolders and
+  `../` imports stay banned. ESLint blocks `src/` from importing `@evals/`: evals test the app, never the reverse.
 - The layer rules (`app → agent → tools → db`) do not change.
 
 ## Alternatives considered

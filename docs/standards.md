@@ -12,7 +12,8 @@ Rules for humans and AI agents. The ones marked **(enforced)** are checked by to
 ## Boundaries and validation
 
 - Respect the layers in `docs/architecture.md` **(enforced: ESLint)**.
-- Use the `@/` alias, never `../` **(enforced: ESLint)**.
+- Use the `@/` alias (`src/`) or `@evals/` (`evals/`), never `../` **(enforced: ESLint)**. `src/` never imports
+  `@evals/` **(enforced: ESLint)**.
 - Validate every outside input with Zod: API request bodies, tool inputs from the model, env variables, eval case files.
 - Never trust model output: tool arguments are parsed and validated before running.
 

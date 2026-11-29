@@ -5,9 +5,9 @@
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEFAULT_NOW, loadCases, type EvalCase } from "./lib/cases";
+import { CASES_DIR, EVALS_DIR } from "@evals/lib/paths";
 
-const dir = import.meta.dirname;
-const cases = loadCases(join(dir, "cases"));
+const cases = loadCases(CASES_DIR);
 
 function expectations(evalCase: EvalCase): string[] {
   const e = evalCase.expect;
@@ -58,5 +58,5 @@ for (const [i, c] of cases.entries()) {
   out.push("Expected:", "", ...expectations(c).map((line) => `- ${line}`), "");
 }
 
-writeFileSync(join(dir, "CASES.md"), out.join("\n"));
+writeFileSync(join(EVALS_DIR, "CASES.md"), out.join("\n"));
 console.log(`Wrote evals/CASES.md (${cases.length} cases)`);

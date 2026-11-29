@@ -23,7 +23,8 @@ evals/       golden cases, checks, runner        ──►  may import: agent, t
 ```
 
 **Rule:** imports only point right. The UI never touches the database; tools never call the model.
-Enforced by `no-restricted-imports` in `eslint.config.mjs` (also: always use the `@/` alias, never `../`).
+Enforced by `no-restricted-imports` in `eslint.config.mjs` (also: always use the `@/` alias, or `@evals/` inside
+`evals/`, never `../`; `src/` never imports `@evals/`).
 
 `src/agent/index.ts` is the agent's public API for the app (`sendBuyerMessage`, `getLeads`, `getLead`,
 `getModelInfo`, types). It starts with `import "server-only"`, so agent code can never be bundled into the
