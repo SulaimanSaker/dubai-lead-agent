@@ -16,7 +16,7 @@ import { readLlmConfig } from "@/agent/llm/config";
 import { createLocalProvider } from "@/agent/llm/local";
 import { createOpenAiProvider } from "@/agent/llm/openai";
 import type { LlmMessage, LlmProvider, LlmRequest } from "@/agent/llm/types";
-import { TOOL_DEFS } from "@/agent/tool-defs";
+import { TOOL_DEFS } from "@/agent/loop";
 
 // Fixed for every scenario (a recording never changes the system prompt mid-conversation).
 const SYSTEM =

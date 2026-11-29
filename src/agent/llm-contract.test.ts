@@ -19,7 +19,7 @@ import {
   type LlmResult,
   type ProviderName,
 } from "@/agent/llm";
-import { TOOL_DEFS } from "@/agent/tool-defs";
+import { TOOL_DEFS } from "@/agent/loop";
 import { TOOLS_BY_NAME } from "@/tools";
 
 const PROVIDERS: ProviderName[] = ["claude", "openai", "local"];

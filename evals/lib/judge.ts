@@ -12,7 +12,7 @@ import { z } from "zod";
 import { claudeStructured, type StructuredRequest } from "@/agent/llm/structured";
 import type { LlmUsage } from "@/agent/llm";
 import { PROMPTS } from "@/agent/prompts";
-import { TOOL_DEFS } from "@/agent/tool-defs";
+import { TOOL_DEFS } from "@/agent/loop";
 import type { EvalCase } from "./cases";
 import type { TraceTurn } from "./trace";
 

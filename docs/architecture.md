@@ -35,7 +35,7 @@ browser; client components import only types from it. Tests and scripts import a
 Buyer message
   → POST /api/chat (src/app)
   → handleBuyerMessage({ leadId?, message })        (src/agent/chat.ts: Zod input, create lead, load chat)
-  → runAgentTurn(...)                               (src/agent/loop.ts)
+  → runAgentTurn(...)                               (src/agent/loop/run-turn.ts)
       → LlmProvider.generate(system, messages, tools, signal)   (src/agent/llm — Claude, OpenAI or local)
       → model asks for a tool → validate input with Zod → run tool (src/tools) → result back to model
       → repeat until the model replies (max 8 calls, 90 s timeout)
@@ -114,7 +114,7 @@ providerData }`, plus `LlmError` (`rate_limit | timeout | unavailable | bad_requ
 - `structured.ts` — `claudeStructured()`: one Claude call that must answer JSON matching a schema. Claude-only,
   not part of `LlmProvider`; used by the eval judge ([ADR 0007](decisions/0007-evals-and-judge.md))
 
-Tools are defined once (Zod). `src/agent/tool-defs.ts` turns them into JSON Schema; each adapter translates that
+Tools are defined once (Zod). `src/agent/loop/tool-defs.ts` turns them into JSON Schema; each adapter translates that
 to its provider's tool format. See [ADR 0002](decisions/0002-model-layer.md).
 
 Rules the adapters follow:
