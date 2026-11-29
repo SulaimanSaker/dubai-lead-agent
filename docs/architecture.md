@@ -39,7 +39,7 @@ Buyer message
       → LlmProvider.generate(system, messages, tools, signal)   (src/agent/llm — Claude, OpenAI or local)
       → model asks for a tool → validate input with Zod → run tool (src/tools) → result back to model
       → repeat until the model replies (max 8 calls, 90 s timeout)
-      → price guard checks the reply (src/agent/guards.ts)
+      → price guard checks the reply (src/agent/guards/)
   → save the turn's messages in one batch (src/agent/conversation.ts) → reply + lead view
   → one Langfuse trace per message (src/agent/tracing, when keys are set)
 ```

@@ -2,7 +2,7 @@
  * Re-check the saved `no_invented_prices` scores with the CURRENT price guard, without running any model.
  *
  * The price check calls the guard's own `findInventedPrices`, so a guard change is a grader change. Run this after
- * changing `src/agent/guards.ts`: it replays every saved row (its trace's tool results + the replies the buyer saw)
+ * changing `src/agent/guards/`: it replays every saved row (its trace's tool results + the replies the buyer saw)
  * and lists the rows whose score would change. It only reports; it never rewrites results.
  *
  *   npm run evals:regrade-prices
