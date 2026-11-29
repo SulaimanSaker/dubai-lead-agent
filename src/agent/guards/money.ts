@@ -51,7 +51,7 @@ const MONEY = new RegExp(
 );
 
 /** Arabic-Indic digits and separators → ASCII, so "١٢٠٬٠٠٠ درهم" is read like "120,000 درهم". */
-function normalizeDigits(text: string): string {
+export function normalizeDigits(text: string): string {
   return text
     .replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x0660))
     .replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x06f0))

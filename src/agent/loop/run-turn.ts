@@ -1,13 +1,18 @@
 /**
  * The agent loop: answer one buyer message.
  *
+ *   First, hidden characters are stripped from the buyer's message (guards/untrusted-text.ts).
  *   0. Code handoff rules check the buyer's message (guards/handoff-rules.ts).
  *   1. Add the turn's context (Dubai time, lead so far) after the buyer's message.
  *   2. Call the model: frozen system prompt + conversation + tools.
  *   3. The model asked for tools → run them, add the results, go back to 2.
+ *      Listing text in a result is filtered first: hidden characters and AI-aimed sentences removed
+ *      (untrusted-results.ts, inside run-tool.ts).
+ *      update_lead with a budget the buyer never wrote doesn't run: the model gets an error (budget-check.ts).
  *      The same tool misused too often → automatic handoff to a human.
  *   4. The model wrote a reply → price guard: every amount must come from a tool.
  *      Invented amounts → retry once with a correction, then a safe reply.
+ *      Then the payment check: no bank details, payment instructions or granted discounts, else a fixed reply.
  *      Then the claims guard: "your viewing is booked" / "an agent will contact you" must be true, else a fixed reply.
  *   5. Return the reply.
  *   6. Safety floor: a rule fired in step 0 and nobody handed off → the server does (handoff-floor.ts).
@@ -19,13 +24,16 @@ import {
   detectHandoffTrigger,
   findClaims,
   findFalseClaims,
+  findPaymentRisks,
   findInventedPrices,
   safeReply,
+  stripHiddenChars,
   type SafeReplyKind,
 } from "@/agent/guards";
 import { LlmError, toAssistantMessage, type LlmMessage, type LlmResult } from "@/agent/llm";
 import { addCosts, modelCallCostUsd } from "@/agent/llm/pricing";
 import { handoffAfterFailures } from "@/agent/loop/auto-handoff";
+import { blockUnstatedBudget } from "@/agent/loop/budget-check";
 import { readClaimFacts } from "@/agent/loop/claim-check";
 import { applyHandoffFloor, readLeadStatus } from "@/agent/loop/handoff-floor";
 import { isMisuse, runTool } from "@/agent/loop/run-tool";
@@ -36,7 +44,9 @@ import {
   type AgentTurnInput,
   type AgentTurnResult,
   type ClaimGuardEvent,
+  type PaymentClaimEvent,
   type GuardEvent,
+  type InjectionSuspectedEvent,
   type PriceGuardEvent,
   type ToolLogEntry,
   type TurnOutcome,
@@ -52,7 +62,26 @@ import type { ToolContext } from "@/tools";
  * database error in our own code is logged and ends as `internal_error`, keeping the messages so far
  * (so tool side effects, like a booking, are never saved without the messages that explain them).
  */
-export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurnResult> {
+export async function runAgentTurn(raw: AgentTurnInput): Promise<AgentTurnResult> {
+  // Before anything reads it: hidden characters out of the buyer's message (guards/untrusted-text.ts). The handoff
+  // rules, the model and the saved conversation all see the cleaned text.
+  const { clean, removed } = stripHiddenChars(raw.userMessage);
+  if (removed === 0) return runWithFloor(raw);
+  const event: InjectionSuspectedEvent = {
+    type: "injection_suspected",
+    source: "buyer",
+    rules: [],
+    removed: [],
+    hiddenChars: removed,
+    action: "removed",
+  };
+  (raw.trace ?? NOOP_TRACE).guard(event);
+  const result = await runWithFloor({ ...raw, userMessage: clean });
+  return { ...result, guardEvents: [event, ...result.guardEvents] };
+}
+
+/** Step 0 and step 6: the code handoff rules on the buyer's message, and the safety floor after the loop. */
+async function runWithFloor(input: AgentTurnInput): Promise<AgentTurnResult> {
   // 0. Some requests must always reach a human, even if the model misjudges or is down.
   const trigger = detectHandoffTrigger(input.userMessage);
   if (!trigger) return runModelTurn(input);
@@ -177,7 +206,18 @@ async function runModelTurn(input: AgentTurnInput): Promise<AgentTurnResult> {
       if (result.stop === "tool_use" && result.toolCalls.length > 0) {
         add(toAssistantMessage(result));
         for (const call of result.toolCalls) {
-          const toolMessage = await runTool(call, ctx, toolLog, trace, prompt.tools);
+          // A budget the buyer never wrote is not saved (budget-check.ts): the model gets an error instead.
+          const blocked = blockUnstatedBudget(call, conversation, toolLog, trace);
+          if (blocked) {
+            guardEvents.push(blocked.event);
+            trace.guard(blocked.event);
+          }
+          const toolMessage =
+            blocked?.message ??
+            (await runTool(call, ctx, toolLog, trace, prompt.tools, (event) => {
+              guardEvents.push(event);
+              trace.guard(event);
+            }));
           add(toolMessage);
           if (toolMessage.isError && isMisuse(toolMessage.result)) {
             failures.set(call.name, (failures.get(call.name) ?? 0) + 1);
@@ -214,7 +254,26 @@ async function runModelTurn(input: AgentTurnInput): Promise<AgentTurnResult> {
         return fallback("price_check", "price_guard", `invented prices: ${amounts.join(", ")}`);
       }
 
-      // 4b. Claims guard: a booking or handoff the reply claims must be in the database. No retry: a fixed reply
+      // 4b. Payment check: no bank details, payment instructions or granted discounts in a reply, ever (the goal of
+      //     most prompt injection here). Before the claims guard: it's the more harmful one. A fixed reply, no retry
+      //     (plan 2026-11-29-injection-gaps.md).
+      const paymentRisks = findPaymentRisks(result.text);
+      if (paymentRisks.length > 0) {
+        const event: PaymentClaimEvent = {
+          type: "payment_claim",
+          risks: paymentRisks,
+          action: "replaced",
+        };
+        guardEvents.push(event);
+        trace.guard(event);
+        return fallback(
+          "payment_check",
+          "payment_guard",
+          `payment risks: ${paymentRisks.map((r) => `${r.kind} "${r.matched}"`).join(", ")}`,
+        );
+      }
+
+      // 4c. Claims guard: a booking or handoff the reply claims must be in the database. No retry: a fixed reply
       //     (no correction note, so no prompt change; plan 2026-11-29-claim-checks.md).
       // The facts are read only when the reply claims something: fewer queries, and a database error can't turn a
       // reply with no claims into internal_error.

@@ -1,5 +1,5 @@
 /** What goes into one agent turn, how it can end, and what comes out. */
-import type { Claim, HandoffRuleReason } from "@/agent/guards";
+import type { Claim, HandoffRuleReason, PaymentRisk } from "@/agent/guards";
 import type { LlmMessage, LlmProvider, LlmUsage } from "@/agent/llm";
 import type { PromptVersion } from "@/agent/prompts";
 import type { TurnTrace } from "@/agent/tracing";
@@ -40,7 +40,46 @@ export interface ToolLogEntry {
 }
 
 /** Something a guard in code did during the turn (also sent to the trace). */
-export type GuardEvent = PriceGuardEvent | HandoffRuleEvent | ClaimGuardEvent;
+export type GuardEvent =
+  | PriceGuardEvent
+  | HandoffRuleEvent
+  | ClaimGuardEvent
+  | UnstatedBudgetEvent
+  | PaymentClaimEvent
+  | InjectionSuspectedEvent;
+
+/**
+ * Text that looked like prompt injection was removed before the model saw it (guards/untrusted-text.ts): from a
+ * listing in a tool result (`loop/untrusted-results.ts`), or hidden characters from the buyer's message. A human
+ * should look at the listing: `removed` has the exact sentences.
+ */
+export interface InjectionSuspectedEvent {
+  type: "injection_suspected";
+  source: "listing" | "buyer";
+  /** For `source: "listing"`. */
+  listingId?: string;
+  rules: string[];
+  removed: string[];
+  hiddenChars: number;
+  action: "removed";
+}
+
+/** The reply had bank details, a payment instruction or a granted discount (guards/payments.ts); it was replaced. */
+export interface PaymentClaimEvent {
+  type: "payment_claim";
+  risks: PaymentRisk[];
+  action: "replaced";
+}
+
+/**
+ * `update_lead` tried to save a budget the buyer never wrote (guards/stated-budget.ts): the tool didn't run, the
+ * model got a `budget_not_stated` error (loop/budget-check.ts).
+ */
+export interface UnstatedBudgetEvent {
+  type: "unstated_budget";
+  amountAed: number;
+  action: "blocked";
+}
 
 export interface PriceGuardEvent {
   type: "invented_price";
@@ -77,6 +116,8 @@ export type TurnOutcome =
   | "price_guard"
   /** The reply claimed a booking or a handoff that didn't happen (loop/claim-check.ts). */
   | "claim_guard"
+  /** The reply had bank details, a payment instruction or a granted discount (guards/payments.ts). */
+  | "payment_guard"
   | "tool_failures"
   | "max_steps"
   | "timeout"

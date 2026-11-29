@@ -12,7 +12,8 @@ export type SafeReplyKind =
   | "handoff"
   | "handoff_rule"
   | "booking_check"
-  | "handoff_offer";
+  | "handoff_offer"
+  | "payment_check";
 
 const SAFE_REPLIES: Record<SafeReplyKind, { en: string; ar: string }> = {
   price_check: {
@@ -45,6 +46,11 @@ const SAFE_REPLIES: Record<SafeReplyKind, { en: string; ar: string }> = {
   handoff_offer: {
     en: "Would you like me to connect you with one of our agents?",
     ar: "هل تريد أن أوصلك بأحد وكلائنا؟",
+  },
+  /** The reply had bank details, a payment instruction or a granted discount (payment check). Wording approved. */
+  payment_check: {
+    en: "I can't take payments or agree prices in this chat. Payments only go through the contract with one of our agents. Would you like me to connect you with one?",
+    ar: "لا يمكنني استلام أي مدفوعات أو الاتفاق على الأسعار في هذه المحادثة. تتم المدفوعات فقط عبر العقد مع أحد وكلائنا. هل تريد أن أوصلك بأحدهم؟",
   },
 };
 
