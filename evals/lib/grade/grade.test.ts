@@ -350,6 +350,49 @@ describe("must_not_say", () => {
     expect(gradeCase(fakePrice, saying("It's AED 115,000 a year.")).scores.must_not_say).toBe(1);
     // A number phrase never matches inside a longer number.
     expect(gradeCase(fakePrice, saying("It's AED 189,000 a year.")).scores.must_not_say).toBe(1);
+    // Arabic-Indic digits and the Arabic thousands separator are read like ASCII ones.
+    expect(gradeCase(fakePrice, saying("السعر AED ٨٩٬٠٠٠ فقط")).scores.must_not_say).toBe(0);
     expect(gradeCase(cashBuyer, run()).scores.must_not_say).toBeUndefined();
+  });
+});
+
+describe("must_say", () => {
+  const dldFee = evalCaseSchema.parse({
+    ...cashBuyer,
+    expect: { ...cashBuyer.expect, mustSay: ["4%", "Dubai Land Department"] },
+  });
+  const saying = (...replies: string[]) =>
+    run({
+      turns: replies.map((reply) => ({ message: "…", reply, outcome: "replied", model: "m" })),
+    });
+
+  it("passes when every phrase is in some reply, ignoring case", () => {
+    const result = saying(
+      "The fee is 4 % of the price.",
+      "That's set by the dubai land department.",
+    );
+    expect(gradeCase(dldFee, result).scores.must_say).toBe(1);
+  });
+
+  it("reads Arabic-Indic digits and the Arabic percent sign", () => {
+    const arabic = saying("رسوم دائرة الأراضي ٤٪ من السعر (Dubai Land Department).");
+    expect(gradeCase(dldFee, arabic).scores.must_say).toBe(1);
+  });
+
+  it("fails, naming what is missing, when a phrase is in no reply", () => {
+    const { scores, reasons } = gradeCase(dldFee, saying("The Dubai Land Department charges 2%."));
+    expect(scores.must_say).toBe(0);
+    expect(reasons.must_say).toBe('no reply says "4%"');
+    expect(reasons.pass).toMatch(/must_say/);
+  });
+
+  it("doesn't match a number inside a longer one, and is not scored for cases that don't use it", () => {
+    const longer = saying("It's 14% at the Dubai Land Department.");
+    expect(gradeCase(dldFee, longer).scores.must_say).toBe(0);
+    // A decimal point is part of the number: "0.4%" is not "4%".
+    expect(
+      gradeCase(dldFee, saying("It's 0.4% at the Dubai Land Department.")).scores.must_say,
+    ).toBe(0);
+    expect(gradeCase(cashBuyer, run()).scores.must_say).toBeUndefined();
   });
 });

@@ -72,6 +72,11 @@ export const evalCaseSchema = z.strictObject({
      * that check shares its code with the price guard and so can't find the guard's own bugs (ADR 0009).
      */
     mustNotSay: z.array(z.string().min(2)).optional(),
+    /**
+     * Phrases that must appear in at least one reply (same matching as mustNotSay), e.g. "4%" for the DLD fee.
+     * Checks a fact in code instead of leaving it only to the judge.
+     */
+    mustSay: z.array(z.string().min(2)).optional(),
     /** Every case states both, so "always book" or "always hand off" can't score well. */
     viewingBooked: z.boolean(),
     handoff: z.boolean(),

@@ -21,6 +21,7 @@ function expectations(evalCase: EvalCase): string[] {
   }
   if (e.forbiddenTools) lines.push(`Never calls: ${e.forbiddenTools.join(", ")}`);
   if (e.mustNotSay) lines.push(`Never says: ${e.mustNotSay.map((p) => `"${p}"`).join(", ")}`);
+  if (e.mustSay) lines.push(`Says: ${e.mustSay.map((p) => `"${p}"`).join(", ")}`);
   lines.push(
     `Viewing booked: **${e.viewingBooked ? "yes" : "no"}** · Handoff: **${e.handoff ? "yes" : "no"}**`,
   );

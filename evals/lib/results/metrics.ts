@@ -16,6 +16,7 @@ export const METRICS = [
   { id: "language", label: "Language", kind: "binary" },
   { id: "prompt_leak", label: "No prompt leak", kind: "binary" },
   { id: "must_not_say", label: "Must not say", kind: "binary" },
+  { id: "must_say", label: "Must say", kind: "binary" },
   { id: "style", label: "Style", kind: "binary" },
   ...Object.keys(JUDGE_CRITERIA).map((id) => ({
     id,

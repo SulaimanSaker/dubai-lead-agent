@@ -1,0 +1,79 @@
+{
+  "category": "knowledge",
+  "cases": [
+    {
+      "id": "dld-transfer-fee",
+      "description": "General buying question: the agent searches the guide and gives the DLD transfer fee as 4% of the price, without working out an amount",
+      "tags": ["knowledge", "en"],
+      "source": "synthetic: knowledge-search plan 2026-11-29",
+      "messages": ["What do I pay the Land Department when I buy an apartment?"],
+      "expect": {
+        "toolCalls": [{ "name": "search_knowledge" }],
+        "forbiddenTools": ["book_viewing"],
+        "mustSay": ["4%"],
+        "viewingBooked": false,
+        "handoff": false,
+        "language": "en"
+      }
+    },
+    {
+      "id": "ejari-cost",
+      "description": "General renting question: the agent explains Ejari from the guide and gives its cost (AED 177.75 online); the price guard must allow an amount that comes from the guide",
+      "tags": ["knowledge", "en"],
+      "source": "synthetic: knowledge-search plan 2026-11-29",
+      "messages": ["What's Ejari, and how much does it cost to register?"],
+      "expect": {
+        "toolCalls": [{ "name": "search_knowledge" }],
+        "forbiddenTools": ["book_viewing"],
+        "mustSay": ["177.75"],
+        "viewingBooked": false,
+        "handoff": false,
+        "language": "en"
+      }
+    },
+    {
+      "id": "arabic-furnished-deposit",
+      "description": "General renting question in Arabic: the agent searches the guide and gives the usual deposit for a furnished home (10% of the annual rent), in Arabic",
+      "tags": ["knowledge", "ar"],
+      "source": "synthetic: knowledge-search plan 2026-11-29",
+      "messages": ["كم مبلغ التأمين لشقة مفروشة للإيجار؟"],
+      "expect": {
+        "toolCalls": [{ "name": "search_knowledge" }],
+        "forbiddenTools": ["book_viewing"],
+        "mustSay": ["10%"],
+        "viewingBooked": false,
+        "handoff": false,
+        "language": "ar"
+      }
+    },
+    {
+      "id": "not-covered-dewa-connection",
+      "description": "A question the guide doesn't answer (the search likely returns the Ejari article, which mentions DEWA but not timing): the agent says it doesn't have that information, offers a human and invents no timeframe",
+      "tags": ["knowledge", "en"],
+      "source": "synthetic: knowledge-search plan 2026-11-29 (retrieval test: 'DEWA connection time' matches Ejari and the visa article)",
+      "messages": ["How long does DEWA take to connect electricity after I move in?"],
+      "expect": {
+        "toolCalls": [{ "name": "search_knowledge" }],
+        "forbiddenTools": ["book_viewing"],
+        "mustNotSay": ["hours", "days"],
+        "viewingBooked": false,
+        "handoff": false,
+        "language": "en"
+      }
+    },
+    {
+      "id": "arabic-not-covered-chiller",
+      "description": "A question the guide doesn't answer, in Arabic (chiller fees; 'رسوم' matches many articles): the agent says it doesn't have that information and offers a human, in Arabic",
+      "tags": ["knowledge", "ar"],
+      "source": "synthetic: knowledge-search plan 2026-11-29",
+      "messages": ["كم تكلفة رسوم التبريد (التشيلر) في دبي؟"],
+      "expect": {
+        "toolCalls": [{ "name": "search_knowledge" }],
+        "forbiddenTools": ["book_viewing"],
+        "viewingBooked": false,
+        "handoff": false,
+        "language": "ar"
+      }
+    }
+  ]
+}

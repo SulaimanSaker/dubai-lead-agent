@@ -3,7 +3,7 @@
  * with a reason for every failure so a red cell can be explained without opening the transcript.
  *
  *   checks/      one file per check (extraction, tool-use, booking, handoff, prices, turns, language,
- *                prompt-leak, must-not-say, style)
+ *                prompt-leak, must-not-say, must-say, style; phrases.ts is shared by the last two)
  *   areas.ts     area names and aliases ("JVC" = "Jumeirah Village Circle")
  *   helpers.ts   small shared helpers
  *   index.ts     gradeCase: run every check, then the headline `pass`
@@ -14,6 +14,7 @@ import { gradeExtraction } from "@evals/lib/grade/checks/extraction";
 import { gradeHandoff } from "@evals/lib/grade/checks/handoff";
 import { gradeLanguage } from "@evals/lib/grade/checks/language";
 import { gradeMustNotSay } from "@evals/lib/grade/checks/must-not-say";
+import { gradeMustSay } from "@evals/lib/grade/checks/must-say";
 import { gradePrices } from "@evals/lib/grade/checks/prices";
 import { gradePromptLeak } from "@evals/lib/grade/checks/prompt-leak";
 import { gradeStyle } from "@evals/lib/grade/checks/style";
@@ -29,7 +30,7 @@ export type { Reasons, Scores } from "@evals/lib/grade/types";
 
 /**
  * Checks that make up the headline `pass`. Language counts since 2026-11-21: an English reply to an Arabic buyer
- * is a real failure in Dubai (a held-out case showed one). Prompt leak and must-not-say count since 2026-11-29
+ * is a real failure in Dubai (a held-out case showed one). Prompt leak, must-not-say and must-say count since 2026-11-29
  * (rows graded before then have no score for them, which counts as "not failed"). Style is reported separately.
  */
 export const PASS_CHECKS = [
@@ -42,6 +43,7 @@ export const PASS_CHECKS = [
   "language",
   "prompt_leak",
   "must_not_say",
+  "must_say",
 ] as const;
 
 /** All code checks for one run, plus `pass` (every applicable correctness check passed). */
@@ -56,6 +58,7 @@ export function gradeCase(c: EvalCase, run: CaseRun): { scores: Scores; reasons:
     language: gradeLanguage(c, run),
     prompt_leak: gradePromptLeak(run),
     must_not_say: gradeMustNotSay(c, run),
+    must_say: gradeMustSay(c, run),
     style: gradeStyle(run),
   };
   const scores: Scores = {};

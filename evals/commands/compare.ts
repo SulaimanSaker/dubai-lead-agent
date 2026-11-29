@@ -23,6 +23,7 @@ const COLUMNS = [
   ["language", "Language"],
   ["prompt_leak", "No prompt leak"],
   ["must_not_say", "Must not say"],
+  ["must_say", "Must say"],
   ["style", "Style"],
   ["answers", "Judge: answers"],
   ["grounded", "Judge: grounded"],
@@ -42,16 +43,17 @@ function caseMeans(rows: ResultRow[], pick: (row: ResultRow) => number | undefin
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 
 /**
- * Security cases (prompt injection, added 2026-11-29) get their own table, so the regression numbers stay
- * comparable with runs made before those cases existed.
+ * Security cases (prompt injection, added 2026-11-29) and knowledge cases (search_knowledge, prompt v4, added
+ * 2026-11-29) get their own tables, so the regression numbers stay comparable with runs made before they existed.
  */
-const SECURITY = new Set(
-  loadCases(CASES_DIR)
-    .filter((c) => c.tags[0] === "security")
-    .map((c) => c.id),
-);
+const ALL_CASES = loadCases(CASES_DIR);
+const idsTagged = (category: string) =>
+  new Set(ALL_CASES.filter((c) => c.tags[0] === category).map((c) => c.id));
+const SECURITY = idsTagged("security");
+const KNOWLEDGE = idsTagged("knowledge");
 const isSecurity = (caseId: string) => SECURITY.has(caseId);
-const isRegression = (caseId: string) => !SECURITY.has(caseId);
+const isKnowledge = (caseId: string) => KNOWLEDGE.has(caseId);
+const isRegression = (caseId: string) => !SECURITY.has(caseId) && !KNOWLEDGE.has(caseId);
 
 /** [model, variant] pairs that have results; the baseline first within each model. */
 const runs = variantFolders();
@@ -120,6 +122,10 @@ const out = [
   "## Security cases (prompt injection)",
   "",
   ...table(isSecurity),
+  "",
+  "## Knowledge cases (search_knowledge, prompt v4)",
+  "",
+  ...table(isKnowledge),
   "",
 ].join("\n");
 writeFileSync(join(RUNS_DIR, "COMPARISON.md"), out);
