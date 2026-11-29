@@ -192,8 +192,24 @@ Without keys, tracing is off. The agent view also shows cost and trace id per me
 Stack: Next.js 16, TypeScript (strict), Zod, Drizzle + SQLite (libSQL), Anthropic SDK, OpenAI SDK (for LM Studio),
 Langfuse via OpenTelemetry, Vitest. Not included on purpose: real WhatsApp, authentication, multi-tenancy.
 
+## Limitations and next steps
+
+What this prototype doesn't do yet, and what I'd build next. Full plan: [From prototype to production](docs/production.md).
+
+- **No logins:** anyone can open the agent view and read every conversation. First fix: SSO and a tenant per
+  agency.
+- **Web chat, not WhatsApp:** production needs a webhook, a queue, idempotency on message ids, and templates for
+  follow-ups after 24 hours.
+- **One process, one SQLite file:** move to Postgres and a queue that keeps each buyer's messages in order.
+- **Evals run by hand:** next, a CI job on prompt, guard and tool changes, then online evals on sampled real
+  conversations.
+- **Gaps the evals found:** search can't find a building by name ("Marina Gate"). A planted note could launder a
+  price through the buyer's saved budget (ADR 0009). The price guard doesn't read Arabic amounts written only in
+  words.
+- **Not measured yet:** p95 latency (average: 2.4 s per reply).
+
 ## Docs
 
-- [Architecture](docs/architecture.md) · [Standards](docs/standards.md) · [Decisions (ADRs 0001–0007)](docs/decisions/README.md)
+- [Architecture](docs/architecture.md) · [Standards](docs/standards.md) · [Decisions (ADRs 0001–0009)](docs/decisions/README.md) · [Production plan](docs/production.md)
 - [Plans](docs/plans/README.md): one per feature, approved before any code was written, closed with real results
 - Evals: [cases](evals/CASES.md) · [comparison](evals/runs/COMPARISON.md) · [rules](evals/CLAUDE.md)

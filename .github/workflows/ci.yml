@@ -18,5 +18,5 @@ jobs:
       - run: npm ci
       - run: npm run check
 
-  # Evals call the real Claude API and cost money, so they only run when asked:
-  # Actions tab → CI → "Run workflow" (added in Phase 4 together with `npm run evals`).
+  # Evals call real models and cost money (~$0.40 per run), so they are not in CI yet: run them locally with
+  # `npm run evals`. Next step: a job on PRs that touch src/agent, src/tools or evals (docs/production.md).
