@@ -96,10 +96,14 @@ Buyer message
   - **Payment check** (`payment_claim`, outcome `payment_guard`): after the price guard and before the claims guard,
     a reply with bank details, a payment instruction or a granted discount is replaced with a fixed reply. If a
     handoff rule fired too, the floor still hands off (outcome `forced_handoff`).
-  - **Listing-text filter** (`injection_suspected`): inside `runTool`, `get_listing` (title, description, features)
-    and `search_listings` (titles) go through `guards/untrusted-text.ts`: hidden characters stripped, sentences aimed
-    at an AI or sending money somewhere removed (and everything after a header aimed at the AI). A `note` tells the
-    model text is missing; the event keeps the removed sentences for a human. Honest results pass unchanged.
+  - **Listing-text filter** (`injection_suspected`): inside `runTool`, the result fields each tool declares in
+    `untrustedText` go through `guards/untrusted-text.ts`: `get_listing` (title, description, features),
+    `search_listings` (titles), `book_viewing` (title, and the `message` that repeats it). Hidden characters are
+    stripped, sentences aimed at an AI or sending money somewhere removed (and everything after a header aimed at the
+    AI). A `note` tells the model text is missing; the event keeps the removed sentences for a human. Honest results
+    pass unchanged. A contract test (`src/tools/index.test.ts`) plants a marker in every listing, runs every tool and
+    fails if the marker appears outside the declared fields, or if a declared field doesn't exist;
+    `loop/untrusted-results.tools.test.ts` runs every tool through the filter and fails if a planted attack survives.
   - **Buyer messages:** hidden characters are stripped before anything reads them (event `injection_suspected`,
     `source: "buyer"`); a message of only hidden characters is rejected as empty.
   - `npm run evals:injection` replays the budget check and the payment check over every saved eval conversation,
@@ -204,6 +208,8 @@ Defined with `defineTool` (`src/tools/types.ts`): a Zod input schema, a descript
 tool, and `run(input, ctx)`. `execute()` validates the model's raw input first (and treats `null`/`""` fields as
 "not provided"). Expected problems — bad input, not found, slot taken — come back as `{ ok: false, error, message }`
 for the model to read, never as exceptions. `ctx` = `{ db, leadId, now }`; time is injected, never read from the clock.
+A tool whose result holds text written by outsiders (listing titles, descriptions, features) declares those fields
+in `untrustedText`; the agent loop filters them (see Prompt-injection defences above).
 
 | Tool                  | Purpose                                                              |
 | --------------------- | -------------------------------------------------------------------- |
@@ -220,7 +226,7 @@ for the model to read, never as exceptions. `ctx` = `{ db, leadId, now }`; time 
 
 The registry `src/tools/index.ts` exports `ALL_TOOLS` (every tool that exists); each prompt version picks its own
 list from it. A contract test checks names, descriptions and that every input field has a description (the model
-only sees names and descriptions).
+only sees names and descriptions), and that listing text appears only in declared `untrustedText` fields.
 
 ## Observability and evals
 
