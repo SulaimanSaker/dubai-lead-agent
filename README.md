@@ -124,6 +124,13 @@ flowchart LR
   cases: the do-nothing agent's handoff check went from 7/13 to 13/13, and its pass stayed 0%. Haiku stayed at
   39/39: the rules fired 18 times, and Haiku handed off itself every time. Gemma needed the floor in 6 of its 15
   must-hand-off runs.
+- **No false "booked" or "an agent will call you".** Before the buyer sees a reply, its claims about actions
+  (English and Arabic) are checked against the database: "your viewing is booked" needs a booked viewing, "an agent
+  will contact you" needs a handoff. A false claim becomes "Let me check the calendar…" or "Would you like me to
+  connect you with one of our agents?" ([ADR 0013](docs/decisions/0013-claims-guard.md)). Measured first: replaying
+  the detector over 894 saved replies found 0 false claims by any model and 0 false alarms, so it's insurance.
+  Haiku on the handoff, security and booking cases: 53/54, and the guard never fired. `npm run guards:try` shows
+  every guard act on scripted replies, free.
 - **Conversations are append-only and the system prompt is frozen**, so Claude's replayed thinking stays valid and
   the prompt cache works ([ADR 0006](docs/decisions/0006-frozen-system-prompt.md)).
 - **Swappable model layer:** one `LlmProvider` interface for Claude and LM Studio, with a contract test that runs
@@ -199,6 +206,7 @@ npm run db:seed              # create local.db: tables + 30 fictional listings
 npm run dev                  # http://localhost:3000 → Buyer chat / Agent view
 npm run check                # typecheck + lint + format + tests (no model calls)
 npm run agent:try            # scripted chats against the real model (smoke test)
+npm run guards:try           # every guard acting on scripted model replies (free, no API key)
 ```
 
 **Model** (`LLM_PROVIDER` in `.env.local`):
@@ -235,11 +243,16 @@ What this prototype doesn't do yet, and what I'd build next. Full plan: [From pr
   caught only 2 of 12 held-out requests worded in a new way ("is 100k possible?", "have an agent contact me").
   Improving them from their misses didn't move that number. The model handles paraphrase; with the model down,
   only plain wording reaches a human. Next: an intent classifier for borderline messages.
+- **The claims guard checks per lead, by wording:** with one real booking, a false claim about another listing or
+  time passes; paraphrases ("we've locked in Saturday") can slip through (6 of 12 held-out handoff phrasings
+  caught). Next: match the time in the reply against the booked slot.
+- **Haiku says "an agent will contact you shortly"** in 5 of 18 handoff runs, though the prompt says not to
+  promise a time (found once the tool's own message stopped saying "shortly").
 - **Not measured yet:** p95 latency (average: 2.4 s per reply).
 
 ## Docs
 
-- [Architecture](docs/architecture.md) · [Standards](docs/standards.md) · [Decisions (ADRs 0001–0012)](docs/decisions/README.md) · [Production plan](docs/production.md)
+- [Architecture](docs/architecture.md) · [Standards](docs/standards.md) · [Decisions (ADRs 0001–0013)](docs/decisions/README.md) · [Production plan](docs/production.md)
 - [Plans](docs/plans/README.md): one per feature, approved before any code was written, closed with real results
 - Code maps: [agent](src/agent/README.md) (start here) · [evals](evals/README.md)
 - Evals: [cases](evals/CASES.md) · [comparison](evals/runs/COMPARISON.md) · [rules](evals/CLAUDE.md)

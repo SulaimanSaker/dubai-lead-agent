@@ -42,6 +42,7 @@ Buyer message
       → model asks for a tool → validate input with Zod → run tool (src/tools) → result back to model
       → repeat until the model replies (max 8 calls, 90 s timeout)
       → price guard checks the reply (src/agent/guards/)
+      → claims guard: "booked" / "an agent will contact you" must be in the database (loop/claim-check.ts)
       → safety floor: a rule fired and nobody handed off → the server hands off (loop/handoff-floor.ts)
   → save the turn's messages in one batch (src/agent/store/conversation.ts) → reply + lead view
   → one Langfuse trace per message (src/agent/tracing, when keys are set)
@@ -57,6 +58,7 @@ Buyer message
 | `replied`        | the model answered with text that passed the guards                               |
 | `forced_handoff` | a handoff rule fired, the model replied without handing off → the server did      |
 | `price_guard`    | the reply had an AED amount no tool returned, twice (one retry with a correction) |
+| `claim_guard`    | the reply claimed a booking or a handoff the database doesn't have (no retry)     |
 | `tool_failures`  | the same tool was misused 3 times in one message → automatic `handoff_to_human`   |
 | `max_steps`      | 8 model calls without a reply                                                     |
 | `timeout`        | 90 s used up (the running model call is aborted)                                  |
@@ -72,6 +74,11 @@ Buyer message
   isn't when the turn ends (any outcome), the server runs `handoff_to_human` itself with an `[Automatic handoff…]`
   summary and a fixed reply. A failed turn keeps its outcome (`provider_error`…). The floor never throws. Each fired
   rule on a lead not already handed off is a guard event (`handed_off` / `forced` / `failed`).
+- **Claims guard** (ADR 0013): after the price guard, the reply's action claims ("your viewing is booked", "an
+  agent will contact you", English and Arabic, `guards/claims.ts`) are checked against the database: a booked
+  viewing for this lead? the lead handed off? A false claim is replaced with a fixed reply (a calendar question, or
+  an offer to connect an agent; never a handoff), outcome `claim_guard`, guard event `false_claim`. No retry, so no
+  correction note and no prompt change.
 - **Prices come only from tool results**, and only from number fields named `…Aed` (`priceAed`, `budgetAed`), never
   from text inside a result such as a listing's description ([ADR 0009](decisions/0009-untrusted-tool-text.md):
   indirect prompt injection). The buyer's own budget is allowed once `update_lead` has saved it (its result
@@ -199,7 +206,7 @@ only sees names and descriptions).
 - **Tracing** ([ADR 0005](decisions/0005-tracing.md)): one Langfuse trace per buyer message (`agent-turn`), all
   messages of a lead in one Langfuse **session**. Inside: a `generation` per model call (model, messages, output,
   usage incl. cache reads/writes, cost, stop reason), a `tool` per tool call (input, result; warning when
-  `ok: false`), a `guardrail` when the price guard or a handoff rule fires (the floor's handoff is a `tool` call
+  `ok: false`), a `guardrail` when the price guard, a handoff rule or the claims guard fires (the floor's handoff is a `tool` call
   with id `handoff-floor`). Tags: provider, model, `prompt-vN`.
   - The agent reports to a `TurnObserver` (`src/agent/tracing/types.ts`, imported as `@/agent/tracing`, which
     loads no SDK). `src/agent/tracing/langfuse/` maps it to Langfuse and is the only place allowed to import
