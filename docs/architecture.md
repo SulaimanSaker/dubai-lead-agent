@@ -77,9 +77,12 @@ Buyer message
   time, lead state) is added once, right after the buyer's message, as a `context` message; a price-guard correction
   is a `context` message too. Everything sent is saved and never edited: Claude rejects a replayed thinking block
   whose prefix changed.
-- Prompts are versioned (`src/agent/prompts/v1.ts` … `v3.ts`; the app uses `CURRENT_PROMPT` = v3). A version is the
-  system prompt, the turn context and the price-guard correction note. Each saved reply records provider, model,
-  prompt version, tokens, latency and outcome.
+- Prompts are versioned (`src/agent/prompts/v1.ts` … `v4.ts`; the app uses `CURRENT_PROMPT` = v3; v4 adds
+  knowledge search and is selectable for evals, [ADR 0011](decisions/0011-knowledge-search-and-versioned-tools.md)). A version is the
+  system prompt, the turn context, the price-guard correction note and **the list of tools** the model sees. The
+  loop runs only the version's tools: a tool that exists but isn't in the list is an `unknown_tool` error. So
+  adding a tool means a new version and an eval run, and old versions stay reproducible. Each saved reply
+  records provider, model, prompt version, tokens, latency and outcome.
 
 ## App (UI + API)
 
@@ -118,8 +121,8 @@ providerData }`, plus `LlmError` (`rate_limit | timeout | unavailable | bad_requ
 - `structured.ts` — `claudeStructured()`: one Claude call that must answer JSON matching a schema. Claude-only,
   not part of `LlmProvider`; used by the eval judge ([ADR 0007](decisions/0007-evals-and-judge.md))
 
-Tools are defined once (Zod). `src/agent/loop/tool-defs.ts` turns them into JSON Schema; each adapter translates that
-to its provider's tool format. See [ADR 0002](decisions/0002-model-layer.md).
+Tools are defined once (Zod). `src/agent/loop/tool-defs.ts` turns a prompt version's tools into JSON Schema
+(`toolDefsFor`); each adapter translates that to its provider's tool format. See [ADR 0002](decisions/0002-model-layer.md).
 
 Rules the adapters follow:
 
@@ -147,6 +150,8 @@ SQLite + Drizzle with the libSQL client (see [ADR 0001](decisions/0001-stack.md)
 
 - Tables: `listings` (30 fixed, fictional: 8 areas, rent and sale, ready and off-plan), `leads`, `viewings`,
   `messages` (the conversation, one row per message, ordered by id; see [ADR 0004](decisions/0004-agent-owns-conversation.md)).
+- The agency's guide (`src/db/knowledge-data.ts`) is static content, not a table: 12 short articles for
+  `search_knowledge`, each with its sources, a check date and its AED amounts in `amountsAed`.
 - Migrations run only from scripts and tests (`src/db/migrate.ts`), never from the app: Next.js bundling changes
   `import.meta.url` paths.
 - Schema changes: edit `src/db/schema.ts` → `npm run db:generate` → commit the migration in `src/db/migrations/`.
@@ -171,9 +176,14 @@ for the model to read, never as exceptions. `ctx` = `{ db, leadId, now }`; time 
 | `get_available_slots` | Free 1-hour slots (Mon–Sat 10:00–18:00 Dubai, 1 h notice, ≤ 60 days) |
 | `book_viewing`        | Book a free slot; viewing + lead status saved atomically             |
 | `handoff_to_human`    | Pass the buyer to a person with a reason and summary                 |
+| `search_knowledge`    | BM25 search of the agency's guide (12 articles); or `found: false`   |
 
-The registry `src/tools/index.ts` exports `TOOLS`; a contract test checks names, descriptions and that every input
-field has a description (the model only sees names and descriptions).
+`search_knowledge` is offered only by prompt v4, which is not the app's prompt (v1–v3 have the first six tools;
+[ADR 0011](decisions/0011-knowledge-search-and-versioned-tools.md)).
+
+The registry `src/tools/index.ts` exports `ALL_TOOLS` (every tool that exists); each prompt version picks its own
+list from it. A contract test checks names, descriptions and that every input field has a description (the model
+only sees names and descriptions).
 
 ## Observability and evals
 
@@ -188,7 +198,7 @@ field has a description (the model only sees names and descriptions).
     `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY`.
   - Cost is computed in code (`src/agent/llm/pricing.ts`, dated price table) and is the same in Langfuse, the
     saved turn meta and the agent view. Each turn also stores its trace id.
-- **Evals** ([ADR 0007](decisions/0007-evals-and-judge.md)): 38 golden conversations (5 of them prompt-injection cases) in `evals/cases/`, run through
+- **Evals** ([ADR 0007](decisions/0007-evals-and-judge.md)): 43 golden conversations (5 prompt-injection and 5 knowledge cases) in `evals/cases/`, run through
   the real `handleBuyerMessage` in a fresh database. Code checks on the end state + a Claude Sonnet 5.5 judge;
   headline `pass` needs both. Run per model and compared (`evals/runs/COMPARISON.md`). Flow, folders and commands:
   `evals/README.md`; rules: `evals/CLAUDE.md`.

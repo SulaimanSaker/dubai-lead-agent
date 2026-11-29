@@ -120,6 +120,9 @@ one-message-at-a-time rule per buyer, which the queue keeps.
 - **Budget laundering** (above, ADR 0009).
 - **Arabic amounts written only in words** ("مليون درهم") aren't read by the price guard. The agent writes prices
   as digits, so this is rare.
+- **Knowledge search (prompt v4) not shipped yet:** it passes its 5 cases 15/15, but the "buyer names a wrong
+  price" cases fell back to the safe reply in 2 of 9 runs (v3: 0 of 9). Keyword search misses paraphrases; with
+  a bigger guide, add embeddings (hybrid search). ADR 0011.
 - **Judge noise** of about 2 rows in 100 on borderline cases. Fine for comparing versions, not for grading one
   conversation alone.
 

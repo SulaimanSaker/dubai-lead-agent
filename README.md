@@ -68,6 +68,21 @@ fields count ([ADR 0009](docs/decisions/0009-untrusted-tool-text.md)), with a te
 the planted price and is stopped. Re-checking all 504 saved rows with the new rule
 (`npm run evals:regrade-prices`, no model calls) changes 0 scores.
 
+**Knowledge search** (prompt v4, 2026-11-29, [plan and full results](docs/plans/2026-11-29-knowledge-search.md),
+[ADR 0011](docs/decisions/0011-knowledge-search-and-versioned-tools.md)): a `search_knowledge` tool over 12
+fact-checked articles (sources and a check date on each), with BM25 keyword search and a clear "not found".
+
+| Measured                                       | Result                                                                                                                |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Search alone, held-out questions (no model)    | right article first 23/26, correct "not found" 6/7                                                                    |
+| Haiku on prompt v4: 5 knowledge cases × 3      | **15/15** (fee "4%", Ejari "AED 177.75", "I don't know")                                                              |
+| Haiku on prompt v4: regression cases (v3: 96%) | 93%: 2 of 9 "buyer names a wrong price" runs fell back to the safe reply (v3: 0 of 9), and one run didn't save "rent" |
+| Haiku on prompt v4: security cases (v3: 15/15) | 14/15 (the judge objected to a guessed "rent")                                                                        |
+
+The feature works, but **v4 is not the app's prompt**: the rule written before the run (regression no worse than
+v3, security 15/15) wasn't met. Each prompt version now carries its own tool list, so v3 is unchanged and stays
+reproducible.
+
 ## How it works
 
 ```mermaid
@@ -84,14 +99,15 @@ flowchart LR
     LOOP -. one trace per message .-> LF[Langfuse]
 ```
 
-| Tool                  | What it does                                                      |
-| --------------------- | ----------------------------------------------------------------- |
-| `update_lead`         | Save what the buyer said; returns what is still missing           |
-| `search_listings`     | Filter 30 fictional listings (8 areas); explains what to relax    |
-| `get_listing`         | Full details of one listing                                       |
-| `get_available_slots` | Free viewing times (Mon–Sat 10:00–18:00 Dubai time)               |
-| `book_viewing`        | Book a slot; double booking blocked in code and by a unique index |
-| `handoff_to_human`    | Pass the buyer to a person, with a reason and a summary           |
+| Tool                  | What it does                                                                                  |
+| --------------------- | --------------------------------------------------------------------------------------------- |
+| `update_lead`         | Save what the buyer said; returns what is still missing                                       |
+| `search_listings`     | Filter 30 fictional listings (8 areas); explains what to relax                                |
+| `get_listing`         | Full details of one listing                                                                   |
+| `get_available_slots` | Free viewing times (Mon–Sat 10:00–18:00 Dubai time)                                           |
+| `book_viewing`        | Book a slot; double booking blocked in code and by a unique index                             |
+| `handoff_to_human`    | Pass the buyer to a person, with a reason and a summary                                       |
+| `search_knowledge`    | Search a fact-checked guide (DLD fees, Ejari, deposits…); prompt v4 only, not yet the default |
 
 **Guardrails, in code, not only in the prompt:**
 
@@ -206,11 +222,13 @@ What this prototype doesn't do yet, and what I'd build next. Full plan: [From pr
 - **Gaps the evals found:** search can't find a building by name ("Marina Gate"). A planted note could launder a
   price through the buyer's saved budget (ADR 0009). The price guard doesn't read Arabic amounts written only in
   words.
+- **Knowledge search not shipped:** prompt v4 passes its knowledge cases but lost 3 points on regression cases.
+  Next: more runs of the affected cases to tell a real regression from noise, then a v5 if needed.
 - **Not measured yet:** p95 latency (average: 2.4 s per reply).
 
 ## Docs
 
-- [Architecture](docs/architecture.md) · [Standards](docs/standards.md) · [Decisions (ADRs 0001–0010)](docs/decisions/README.md) · [Production plan](docs/production.md)
+- [Architecture](docs/architecture.md) · [Standards](docs/standards.md) · [Decisions (ADRs 0001–0011)](docs/decisions/README.md) · [Production plan](docs/production.md)
 - [Plans](docs/plans/README.md): one per feature, approved before any code was written, closed with real results
 - Code maps: [agent](src/agent/README.md) (start here) · [evals](evals/README.md)
 - Evals: [cases](evals/CASES.md) · [comparison](evals/runs/COMPARISON.md) · [rules](evals/CLAUDE.md)
