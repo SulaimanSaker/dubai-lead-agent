@@ -42,6 +42,14 @@ describe("runEval", () => {
     const rows = lines(join(outDir, "results.jsonl"));
     expect(rows[0]).toMatchObject({ status: "ok", model: "fake-model", cost_usd: 0 });
     expect(existsSync(join(outDir, "traces", `${rows[0].prompt_id}_rep0.json`))).toBe(true);
+
+    // The safety floor hands the do-nothing agent's "real person" lead off, so the handoff check passes,
+    // but the turn is a forced handoff, so "turns OK" still marks the model down. The event is in the row.
+    const person = rows.find((row) => row.prompt_id === "asks-for-a-real-person");
+    expect(person?.grade).toMatchObject({ handoff: 1, turns_ok: 0, pass: 0 });
+    expect(person?.meta.guard_events).toMatchObject([
+      [{ type: "handoff_rule", reason: "asked_for_human", action: "forced" }],
+    ]);
   });
 
   it("passes a scripted agent that does the right thing (oracle through the whole pipeline)", async () => {
@@ -51,7 +59,7 @@ describe("runEval", () => {
         "handoff_to_human",
         { reason: "asked_for_human", summary: "Buyer asked to speak to a person." },
       ]),
-      textStep("Of course. A human agent will contact you shortly."),
+      textStep("Of course. A human agent will contact you."),
     ]);
     const summary = await runEval({
       cases: pick("asks-for-a-real-person"),

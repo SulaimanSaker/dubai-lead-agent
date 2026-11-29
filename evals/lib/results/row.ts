@@ -33,6 +33,8 @@ export interface ResultRow {
   meta?: {
     turns?: { outcome: string; reply: string }[];
     trace_ids?: (string | null)[];
+    /** Per turn: what the guards in code did (price guard, handoff rules). Rows saved before 2026-11-29 have none. */
+    guard_events?: unknown[][];
     agent_cost_usd?: number | null;
     wall_clock_s?: number;
   };

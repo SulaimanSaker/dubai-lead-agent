@@ -65,6 +65,7 @@ export function buildRow(input: RowInput) {
     meta: {
       turns: run.turns.map((t) => ({ outcome: t.outcome, reply: t.reply })),
       trace_ids: metas.map((m) => m.traceId ?? null),
+      guard_events: metas.map((m) => (Array.isArray(m.guardEvents) ? m.guardEvents : [])),
       agent_cost_usd: agentCost,
       wall_clock_s: (Date.now() - input.started) / 1000,
     },

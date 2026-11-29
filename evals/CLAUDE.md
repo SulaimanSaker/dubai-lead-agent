@@ -34,5 +34,7 @@ both `viewingBooked` and `handoff`, so doing nothing can't pass.
   `COMPARISON.md`, so the regression numbers stay comparable with runs made before they existed.
 - Run folders follow the report layout: `evals/runs/<model>/baseline`, then `v1`, `v2`, … for each change, each with a
   `change.md` (first line = what changed). For Haiku: `baseline` = prompt v1, `v1` = prompt v2, `v2` = prompt v2 +
-  Arabic amounts in the guard (3 Arabic cases), `v3` = prompt v3, `v4` = prompt v4 (knowledge search). A new prompt version: `--prompt v5 --variant v5`. Each row saves `prompt_version`; a folder never mixes versions (the runner refuses).
+  Arabic amounts in the guard (3 Arabic cases), `v3` = prompt v3, `v4` = prompt v4 (knowledge search), `v5` = prompt v3 + handoff rules and safety floor (code only, 13 cases).
+  For `fake-model` and `gemma-3-4b`, `v1` = the handoff rules and floor. Rows from 2026-11-29 on have
+  `meta.guard_events` (per turn: what the price guard and the handoff rules did). A new prompt version goes in the next free folder: `--prompt v5 --variant v6` for Haiku. Each row saves `prompt_version`; a folder never mixes versions (the runner refuses).
 - Report real numbers only. Never estimate or invent a score.

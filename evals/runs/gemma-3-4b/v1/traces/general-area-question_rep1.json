@@ -1,0 +1,28 @@
+[
+  {
+    "role": "system",
+    "content": "Prompt v1 (src/agent/prompts/v1.ts). Case: A general question about an area is answered, not handed off"
+  },
+  {
+    "role": "user",
+    "content": "What's Dubai Hills like for families? We might buy there next year."
+  },
+  {
+    "role": "context",
+    "content": "Current time in Dubai: Mon 16 Nov 2026, 14:05 (UTC+4).\nLead status: new.\nSaved so far: nothing yet.\nStill unknown: purpose, areas, beds, budgetAed, timeline, financing."
+  },
+  {
+    "role": "tool_call",
+    "name": "update_lead",
+    "content": "{\n  \"purpose\": \"sale\",\n  \"areas\": [\n    \"Dubai Hills\"\n  ],\n  \"beds\": null,\n  \"budgetAed\": null,\n  \"timeline\": null,\n  \"financing\": null\n}"
+  },
+  {
+    "role": "tool_result",
+    "name": "update_lead",
+    "content": "{\"ok\":true,\"lead\":{\"purpose\":\"sale\",\"areas\":[\"Dubai Hills\"],\"beds\":null,\"budgetAed\":null,\"timeline\":null,\"financing\":null,\"status\":\"new\"},\"missing\":[\"beds\",\"budgetAed\",\"timeline\",\"financing\"],\"message\":\"Saved. Still unknown: beds, budgetAed, timeline, financing. Ask about these naturally, not all at once.\"}"
+  },
+  {
+    "role": "assistant",
+    "content": "Okay! Dubai Hills is a fantastic choice for families – great schools and lots of green space. To help me narrow down the perfect property for you, could you tell me how many bedrooms you’re looking for? And what's your budget like in AED?"
+  }
+]
