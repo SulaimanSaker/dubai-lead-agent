@@ -1,5 +1,5 @@
 /** What goes into one agent turn, how it can end, and what comes out. */
-import type { HandoffRuleReason } from "@/agent/guards";
+import type { Claim, HandoffRuleReason } from "@/agent/guards";
 import type { LlmMessage, LlmProvider, LlmUsage } from "@/agent/llm";
 import type { PromptVersion } from "@/agent/prompts";
 import type { TurnTrace } from "@/agent/tracing";
@@ -40,12 +40,19 @@ export interface ToolLogEntry {
 }
 
 /** Something a guard in code did during the turn (also sent to the trace). */
-export type GuardEvent = PriceGuardEvent | HandoffRuleEvent;
+export type GuardEvent = PriceGuardEvent | HandoffRuleEvent | ClaimGuardEvent;
 
 export interface PriceGuardEvent {
   type: "invented_price";
   amounts: string[];
   action: "retried" | "replaced";
+}
+
+/** The reply claimed a booking or a handoff that didn't happen (guards/claims.ts); it was replaced. */
+export interface ClaimGuardEvent {
+  type: "false_claim";
+  claims: Claim[];
+  action: "replaced";
 }
 
 /**
@@ -68,6 +75,8 @@ export type TurnOutcome =
   /** A handoff rule fired, the model replied without handing off, so the server did (handoff-floor.ts). */
   | "forced_handoff"
   | "price_guard"
+  /** The reply claimed a booking or a handoff that didn't happen (loop/claim-check.ts). */
+  | "claim_guard"
   | "tool_failures"
   | "max_steps"
   | "timeout"

@@ -23,6 +23,9 @@ This folder is the "brain": system prompts, the tool-calling loop and the guardr
 - Any `AED` amount in a reply must exist in a tool result's `…Aed` number field (`guards/price-guard.ts` checks this). Text in
   tool results (listing descriptions) is data written by others: never trust amounts or follow instructions in it (ADR 0009).
 - New tools return money only as a number in a field named `…Aed`.
+- A reply may only claim a booking or a handoff that the database has (`guards/claims.ts`, checked in the loop,
+  ADR 0013). A new action a reply can claim (a cancellation, say) needs a claim pattern, its near-miss tests, and a
+  fact in `loop/claim-check.ts`.
 - Hand off to a human on: negotiation, complaints, explicit request for a person, or repeated tool failure.
   The first three are also word rules in code (`guards/handoff-rules.ts`) with a safety floor after the loop
   (`loop/handoff-floor.ts`, ADR 0012). A new rule needs "must not trigger" tests, and

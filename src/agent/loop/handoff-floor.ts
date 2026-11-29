@@ -81,8 +81,13 @@ function withHandoffReply(result: AgentTurnResult, userMessage: string): AgentTu
     ...result,
     reply,
     newMessages: [...kept, { role: "assistant", text: reply, toolCalls: [] }],
-    // A failed turn keeps its outcome (provider_error, timeout…), so monitoring still sees the root cause.
-    outcome: result.outcome === "replied" ? "forced_handoff" : result.outcome,
+    // The model "finished" (a reply, or a false claim the claims guard replaced, like "an agent will contact you"
+    // with no handoff): the server forced the handoff. A failed turn keeps its outcome (provider_error, timeout…), so
+    // monitoring still sees the root cause.
+    outcome:
+      result.outcome === "replied" || result.outcome === "claim_guard"
+        ? "forced_handoff"
+        : result.outcome,
   };
 }
 

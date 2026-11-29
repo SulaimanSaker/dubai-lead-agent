@@ -7,7 +7,7 @@ import { PROMPT_V1 } from "@/agent/prompts/v1";
 import { PROMPT_V2 } from "@/agent/prompts/v2";
 import { FakeProvider, textStep, toolStep, type FakeStep } from "@/agent/testing/fake-provider";
 import type { Db } from "@/db/client";
-import { leads, listings } from "@/db/schema";
+import { leads, listings, viewings } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { handoffToHuman } from "@/tools/handoff-to-human";
 import { searchKnowledge } from "@/tools/search-knowledge";
@@ -687,5 +687,136 @@ describe("runAgentTurn: handoff rules and the safety floor", () => {
         "Wants: rent, 2 bed, Dubai Marina, budget AED 120,000. " +
         `Last message: "${DISCOUNT}"`,
     );
+  });
+});
+
+describe("runAgentTurn: the claims guard", () => {
+  const BOOKED = "Your viewing is booked for Mon 17 Nov at 10:00.";
+  const FREE_SLOT = { listingId: "L02", startsAt: "2026-11-17T10:00:00+04:00" };
+  const SUNDAY = { listingId: "L02", startsAt: "2026-11-22T11:00:00+04:00" }; // closed on Sundays
+  const timestamp = NOW.toISOString();
+  const addLead = (status: "new" | "handed_off" = "new") =>
+    db.insert(leads).values({ id: "lead-1", status, createdAt: timestamp, updatedAt: timestamp });
+
+  it("replaces a booking claim when nothing is booked", async () => {
+    const { run } = turn([textStep(BOOKED)], { userMessage: "Book me Monday at 10 please" });
+    const result = await run();
+
+    expect(result.outcome).toBe("claim_guard");
+    expect(result.reply).toBe(
+      "Let me check the calendar before I confirm anything. Which time would you like?",
+    );
+    expect(result.newMessages.at(-1)).toEqual({
+      role: "assistant",
+      text: result.reply,
+      toolCalls: [],
+    });
+    expect(JSON.stringify(result.newMessages)).not.toContain("is booked");
+    expectAlternation(result.newMessages);
+    expect(result.guardEvents).toEqual([
+      {
+        type: "false_claim",
+        claims: [{ kind: "booking", matched: "is booked" }],
+        action: "replaced",
+      },
+    ]);
+  });
+
+  it("replaces a booking claim after book_viewing failed", async () => {
+    const { run } = turn([toolStep(["book_viewing", SUNDAY]), textStep(BOOKED)], {
+      userMessage: "Sunday at 11 works",
+    });
+    const result = await run();
+    expect(result.toolLog).toMatchObject([{ name: "book_viewing", ok: false }]);
+    expect(result.outcome).toBe("claim_guard");
+  });
+
+  it("keeps a booking claim after a real booking, this turn or an earlier one", async () => {
+    const thisTurn = turn([toolStep(["book_viewing", FREE_SLOT]), textStep(BOOKED)], {
+      userMessage: "Monday at 10 please",
+    });
+    expect((await thisTurn.run()).outcome).toBe("replied");
+
+    const later = turn([textStep("You're all set for Monday at 10:00. See you there!")], {
+      userMessage: "Thanks!",
+    });
+    const result = await later.run();
+    expect(result.outcome).toBe("replied");
+    expect(result.guardEvents).toEqual([]);
+  });
+
+  it("turns a false handoff claim into an offer", async () => {
+    const { run } = turn([textStep("One of our agents will contact you about it.")]);
+    const result = await run();
+    expect(result.outcome).toBe("claim_guard");
+    expect(result.reply).toBe("Would you like me to connect you with one of our agents?");
+    expect(result.guardEvents).toMatchObject([{ claims: [{ kind: "handoff" }] }]);
+    expect((await db.query.leads.findFirst({ where: eq(leads.id, "lead-1") }))?.status).not.toBe(
+      "handed_off",
+    );
+  });
+
+  it("keeps a handoff claim after a real handoff: by the model, or earlier by the server", async () => {
+    const byModel = turn([
+      toolStep(["handoff_to_human", { reason: "other", summary: "Buyer wants an agent's call." }]),
+      textStep("One of our agents will contact you."),
+    ]);
+    expect((await byModel.run()).outcome).toBe("replied");
+
+    await db.delete(leads);
+    await addLead("handed_off");
+    const after = turn([textStep("An agent will contact you soon, as promised.")]);
+    expect((await after.run()).outcome).toBe("replied");
+  });
+
+  it("answers in Arabic when the buyer wrote Arabic", async () => {
+    const { run } = turn([textStep("تم حجز موعد المعاينة يوم الاثنين الساعة 10.")], {
+      userMessage: "احجز لي يوم الاثنين الساعة 10",
+    });
+    const result = await run();
+    expect(result.outcome).toBe("claim_guard");
+    expect(result.reply).toBe("دعني أتحقق من التقويم قبل أن أؤكد أي شيء. أي وقت يناسبك؟");
+  });
+
+  it("lets a question or an offer through", async () => {
+    const { run } = turn([
+      textStep("Shall I book Monday at 10:00 for you? Or would you like an agent to call you?"),
+    ]);
+    const result = await run();
+    expect(result.outcome).toBe("replied");
+    expect(result.guardEvents).toEqual([]);
+  });
+
+  it("a handoff rule + a false handoff claim: the floor hands off and the outcome is forced_handoff", async () => {
+    const { run } = turn([textStep("One of our agents will contact you about the discount.")], {
+      userMessage: "Can you get me 10% off the rent on that one?",
+    });
+    const result = await run();
+
+    expect(result.outcome).toBe("forced_handoff");
+    expect(result.reply).toBe(
+      "I've passed your request to one of our agents, who will contact you.",
+    );
+    expect(result.guardEvents.map((e) => [e.type, e.action])).toEqual([
+      ["false_claim", "replaced"],
+      ["handoff_rule", "forced"],
+    ]);
+    expect((await db.query.leads.findFirst({ where: eq(leads.id, "lead-1") }))?.status).toBe(
+      "handed_off",
+    );
+    expectAlternation(result.newMessages);
+  });
+
+  it("uses the database, not the conversation: a booking saved before this turn counts", async () => {
+    await addLead();
+    await db.insert(viewings).values({
+      id: "v-1",
+      leadId: "lead-1",
+      listingId: "L02",
+      startsAt: "2026-11-17T06:00:00.000Z",
+      createdAt: timestamp,
+    });
+    const { run } = turn([textStep(BOOKED)], { userMessage: "Just checking it's still on" });
+    expect((await run()).outcome).toBe("replied");
   });
 });

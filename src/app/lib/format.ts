@@ -61,7 +61,7 @@ export function formatField(field: keyof LeadView["fields"], fields: LeadView["f
 
 /**
  * A turn's saved guard events as short labels for the agent view, e.g. "Price guard: retried (AED 80,000)" or
- * "Handoff rule (negotiation, "10% off"): server handed off". Saved meta is untyped JSON, and turns saved before
+ * "Handoff rule (negotiation, "10% off"): server handed off", "False claim replaced: booking ("is booked")". Saved meta is untyped JSON, and turns saved before
  * guard events existed have none, so anything unexpected is skipped.
  */
 export function formatGuardEvents(value: unknown): string[] {
@@ -72,6 +72,16 @@ export function formatGuardEvents(value: unknown): string[] {
     if (e.type === "invented_price") {
       const amounts = Array.isArray(e.amounts) ? ` (${e.amounts.join(", ")})` : "";
       return [`Price guard: ${String(e.action)}${amounts}`];
+    }
+    if (e.type === "false_claim") {
+      const claims = Array.isArray(e.claims)
+        ? e.claims.flatMap((c: unknown) => {
+            if (typeof c !== "object" || c === null) return [];
+            const claim = c as Record<string, unknown>;
+            return [`${String(claim.kind)} ("${String(claim.matched)}")`];
+          })
+        : [];
+      return [`False claim replaced: ${claims.join(", ")}`];
     }
     if (e.type === "handoff_rule") {
       const what = HANDOFF_RULE_ACTIONS[String(e.action)] ?? String(e.action);

@@ -7,6 +7,7 @@
  *   run-tool.ts      one tool call; never throws; spots tool misuse
  *   auto-handoff.ts  handoffs the server makes itself (repeated tool misuse, the safety floor)
  *   handoff-floor.ts a handoff rule fired and nobody handed off → the server does
+ *   claim-check.ts   the claims guard's facts (a booked viewing? handed off?) from the database
  *   tool-defs.ts     a prompt version's tools as the model sees them (name, description, JSON Schema)
  *   usage.ts         token totals for the turn
  */
@@ -16,6 +17,7 @@ export {
   DEFAULT_LIMITS,
   type AgentTurnInput,
   type AgentTurnResult,
+  type ClaimGuardEvent,
   type GuardEvent,
   type HandoffRuleEvent,
   type LoopLimits,

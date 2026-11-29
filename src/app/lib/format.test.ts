@@ -21,6 +21,18 @@ describe("formatGuardEvents", () => {
     ]);
   });
 
+  it("labels the claims guard", () => {
+    expect(
+      formatGuardEvents([
+        {
+          type: "false_claim",
+          claims: [{ kind: "booking", matched: "is booked" }],
+          action: "replaced",
+        },
+      ]),
+    ).toEqual(['False claim replaced: booking ("is booked")']);
+  });
+
   it("shows nothing for turns saved before guard events existed, or odd data", () => {
     expect(formatGuardEvents(undefined)).toEqual([]);
     expect(formatGuardEvents([null, 3, { type: "something_new" }])).toEqual([]);

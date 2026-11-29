@@ -45,6 +45,7 @@ yarn-error.log*
 
 # local database (recreate with `npm run db:seed`)
 /local.db*
+/guards.db*
 
 # vercel
 .vercel

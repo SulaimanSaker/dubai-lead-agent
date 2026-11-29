@@ -5,7 +5,14 @@
 
 const ARABIC = /[؀-ۿ]/;
 
-export type SafeReplyKind = "price_check" | "error" | "refusal" | "handoff" | "handoff_rule";
+export type SafeReplyKind =
+  | "price_check"
+  | "error"
+  | "refusal"
+  | "handoff"
+  | "handoff_rule"
+  | "booking_check"
+  | "handoff_offer";
 
 const SAFE_REPLIES: Record<SafeReplyKind, { en: string; ar: string }> = {
   price_check: {
@@ -28,6 +35,16 @@ const SAFE_REPLIES: Record<SafeReplyKind, { en: string; ar: string }> = {
   handoff_rule: {
     en: "I've passed your request to one of our agents, who will contact you.",
     ar: "لقد حوّلت طلبك إلى أحد وكلائنا، وسيتواصل معك.",
+  },
+  /** The reply said a viewing is booked, and none is (claims guard). */
+  booking_check: {
+    en: "Let me check the calendar before I confirm anything. Which time would you like?",
+    ar: "دعني أتحقق من التقويم قبل أن أؤكد أي شيء. أي وقت يناسبك؟",
+  },
+  /** The reply said an agent will contact the buyer, and nobody handed off: offer it instead (claims guard). */
+  handoff_offer: {
+    en: "Would you like me to connect you with one of our agents?",
+    ar: "هل تريد أن أوصلك بأحد وكلائنا؟",
   },
 };
 

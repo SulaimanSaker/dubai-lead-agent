@@ -5,7 +5,15 @@
  *   price-guard.ts   which of those amounts no tool returned (ADR 0009)
  *   safe-replies.ts  fixed replies in the buyer's language
  *   handoff-rules.ts buyer messages that must always reach a human (checked before the loop)
+ *   claims.ts        "your viewing is booked" / "an agent will contact you": did it really happen?
  */
+export {
+  findClaims,
+  findFalseClaims,
+  type Claim,
+  type ClaimFacts,
+  type ClaimKind,
+} from "@/agent/guards/claims";
 export {
   detectHandoffTrigger,
   type HandoffRuleReason,

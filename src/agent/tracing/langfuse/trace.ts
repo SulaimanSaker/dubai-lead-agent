@@ -1,6 +1,6 @@
 /**
  * One turn's trace in Langfuse: a `generation` per model call, a `tool` per tool call, a `guardrail` when the
- * price guard or a handoff rule fires, and the turn's summary on the root.
+ * price guard, a handoff rule or the claims guard fires, and the turn's summary on the root.
  */
 import type { LangfuseAgent } from "@langfuse/tracing";
 import type { LlmMessage } from "@/agent/llm";
@@ -86,7 +86,9 @@ export class LangfuseTurnTrace implements TurnTrace {
     const [name, input] =
       info.type === "invented_price"
         ? ["price-guard", { amounts: info.amounts }]
-        : ["handoff-rule", { reason: info.reason, matched: info.matched }];
+        : info.type === "handoff_rule"
+          ? ["handoff-rule", { reason: info.reason, matched: info.matched }]
+          : ["claim-guard", { claims: info.claims }];
     this.root
       .startObservation(
         name,

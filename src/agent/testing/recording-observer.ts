@@ -8,6 +8,7 @@ export type RecordedEvent =
   | { kind: "tool:end"; name: string; ok: boolean }
   | { kind: "guard"; action: string; amounts: string[] }
   | { kind: "guard:handoff"; action: string; reason: string }
+  | { kind: "guard:claim"; action: string; claims: string[] }
   | { kind: "finish"; outcome: string; costUsd: number | null };
 
 /** An observer that writes down what the agent reported, in order. For tests. */
@@ -48,7 +49,13 @@ export class RecordingObserver implements TurnObserver {
         events.push(
           info.type === "invented_price"
             ? { kind: "guard", action: info.action, amounts: info.amounts }
-            : { kind: "guard:handoff", action: info.action, reason: info.reason },
+            : info.type === "handoff_rule"
+              ? { kind: "guard:handoff", action: info.action, reason: info.reason }
+              : {
+                  kind: "guard:claim",
+                  action: info.action,
+                  claims: info.claims.map((c) => c.kind),
+                },
         );
       },
       finish(summary) {

@@ -13,6 +13,7 @@ Rules for changing it: [`CLAUDE.md`](CLAUDE.md). The whole system: [`docs/archit
    2. call the model (frozen system prompt + conversation + tools);
    3. the model asked for tools → run them, add the results, back to 2 (repeated misuse → a human takes over);
    4. the model replied → price guard: every amount must come from a tool (else one retry, then a safe reply);
+      then the claims guard: a claimed booking or handoff must be in the database (else a fixed reply);
    5. return the reply;
    6. safety floor: a rule fired in step 0 and nobody handed off → the server hands off.
 
@@ -30,7 +31,7 @@ Rules for changing it: [`CLAUDE.md`](CLAUDE.md). The whole system: [`docs/archit
 | ---------- | ------------------------------------------------------------------------------------------------------ |
 | `chat/`    | the entry point for one buyer message; the per-lead queue (no two turns of one lead at the same time)  |
 | `loop/`    | the model ↔ tools loop, its limits and outcomes, running one tool, server handoffs, the safety floor   |
-| `guards/`  | money in text, the price guard, the handoff rules, the fixed safe replies (English and Arabic)         |
+| `guards/`  | money in text, the price guard, the handoff rules, action claims, the fixed safe replies (EN and AR)   |
 | `prompts/` | versioned prompts (`v1`–`v3`); a version = system prompt + turn context + price-correction note        |
 | `llm/`     | the only code that talks to a model: `claude/`, `openai/`, `local/` behind one `LlmProvider` interface |
 | `tracing/` | what the agent reports (an interface, no SDK); `tracing/langfuse/` sends it to Langfuse                |

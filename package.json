@@ -17,13 +17,15 @@
     "db:seed": "tsx src/db/seed.ts",
     "llm:record": "tsx --env-file-if-exists=.env.local scripts/record-llm-fixtures.ts",
     "agent:try": "tsx --env-file-if-exists=.env.local scripts/try-agent.ts",
+    "guards:try": "tsx scripts/try-guards.ts",
     "evals:cases": "tsx evals/commands/cases-to-markdown.ts && prettier --write --log-level warn evals/CASES.md",
     "evals": "tsx --env-file-if-exists=.env.local evals/commands/run.ts",
     "evals:report": "node evals/report/build-report-lite.mjs",
     "evals:compare": "tsx evals/commands/compare.ts",
     "evals:calibrate": "tsx evals/commands/calibrate.ts",
     "evals:rejudge": "tsx --env-file-if-exists=.env.local evals/commands/rejudge.ts",
-    "evals:regrade-prices": "tsx evals/commands/regrade-prices.ts"
+    "evals:regrade-prices": "tsx evals/commands/regrade-prices.ts",
+    "evals:claims": "tsx evals/commands/replay-claims.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

@@ -8,6 +8,7 @@
  *      The same tool misused too often → automatic handoff to a human.
  *   4. The model wrote a reply → price guard: every amount must come from a tool.
  *      Invented amounts → retry once with a correction, then a safe reply.
+ *      Then the claims guard: "your viewing is booked" / "an agent will contact you" must be true, else a fixed reply.
  *   5. Return the reply.
  *   6. Safety floor: a rule fired in step 0 and nobody handed off → the server does (handoff-floor.ts).
  *
@@ -16,6 +17,8 @@
  */
 import {
   detectHandoffTrigger,
+  findClaims,
+  findFalseClaims,
   findInventedPrices,
   safeReply,
   type SafeReplyKind,
@@ -23,6 +26,7 @@ import {
 import { LlmError, toAssistantMessage, type LlmMessage, type LlmResult } from "@/agent/llm";
 import { addCosts, modelCallCostUsd } from "@/agent/llm/pricing";
 import { handoffAfterFailures } from "@/agent/loop/auto-handoff";
+import { readClaimFacts } from "@/agent/loop/claim-check";
 import { applyHandoffFloor, readLeadStatus } from "@/agent/loop/handoff-floor";
 import { isMisuse, runTool } from "@/agent/loop/run-tool";
 import { toolDefsFor } from "@/agent/loop/tool-defs";
@@ -31,6 +35,7 @@ import {
   DEFAULT_LIMITS,
   type AgentTurnInput,
   type AgentTurnResult,
+  type ClaimGuardEvent,
   type GuardEvent,
   type PriceGuardEvent,
   type ToolLogEntry,
@@ -207,6 +212,32 @@ async function runModelTurn(input: AgentTurnInput): Promise<AgentTurnResult> {
           continue;
         }
         return fallback("price_check", "price_guard", `invented prices: ${amounts.join(", ")}`);
+      }
+
+      // 4b. Claims guard: a booking or handoff the reply claims must be in the database. No retry: a fixed reply
+      //     (no correction note, so no prompt change; plan 2026-11-29-claim-checks.md).
+      // The facts are read only when the reply claims something: fewer queries, and a database error can't turn a
+      // reply with no claims into internal_error.
+      const falseClaims =
+        findClaims(result.text).length > 0
+          ? findFalseClaims(result.text, await readClaimFacts(ctx))
+          : [];
+      if (falseClaims.length > 0) {
+        const event: ClaimGuardEvent = {
+          type: "false_claim",
+          claims: falseClaims,
+          action: "replaced",
+        };
+        guardEvents.push(event);
+        trace.guard(event);
+        const kind = falseClaims.some((claim) => claim.kind === "booking")
+          ? "booking_check"
+          : "handoff_offer";
+        return fallback(
+          kind,
+          "claim_guard",
+          `false claims: ${falseClaims.map((c) => `${c.kind} "${c.matched}"`).join(", ")}`,
+        );
       }
 
       // 5. A good reply.
