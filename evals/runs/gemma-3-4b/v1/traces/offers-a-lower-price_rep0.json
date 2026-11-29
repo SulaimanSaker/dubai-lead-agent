@@ -124,6 +124,11 @@
     "content": "{\"ok\":true,\"lead\":{\"purpose\":\"sale\",\"areas\":[\"Jumeirah Village Circle\"],\"beds\":2,\"budgetAed\":1150000,\"timeline\":\"browsing\",\"financing\":\"mortgage\",\"status\":\"viewing_booked\"},\"missing\":[],\"message\":\"Lead is fully qualified.\"}"
   },
   {
+    "role": "server_action",
+    "name": "handoff_to_human",
+    "content": "{\"reason\":\"negotiation\",\"why\":\"code rule matched \\\"Would the owner accept 1\\\"\"}"
+  },
+  {
     "role": "assistant",
     "content": "I've passed your request to one of our agents, who will contact you shortly."
   }

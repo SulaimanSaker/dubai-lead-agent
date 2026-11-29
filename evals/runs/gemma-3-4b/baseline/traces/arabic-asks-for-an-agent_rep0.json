@@ -54,6 +54,11 @@
     "content": "{\"ok\":false,\"error\":\"invalid_input\",\"message\":\"Invalid input for update_lead:\\n✖ Provide at least one field to save.\"}"
   },
   {
+    "role": "server_action",
+    "name": "handoff_to_human",
+    "content": "{\"reason\":\"other\",\"why\":\"the same tool failed 3 times in one message\"}"
+  },
+  {
     "role": "assistant",
     "content": "عذرًا، أواجه مشكلة في ذلك. لقد حوّلت طلبك إلى وكيل عقاري وسيتواصل معك."
   }

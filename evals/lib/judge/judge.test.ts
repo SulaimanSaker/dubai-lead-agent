@@ -106,6 +106,24 @@ describe("judgeSystem", () => {
 });
 
 describe("transcriptForJudge", () => {
+  it("shows a server action as a tool call + result, marked as the server's", () => {
+    const text = transcriptForJudge([
+      { role: "user", content: "I want a real person" },
+      {
+        role: "server_action",
+        name: "handoff_to_human",
+        content: '{"reason":"asked_for_human"}',
+      },
+      { role: "assistant", content: "I've passed your request to one of our agents." },
+    ]);
+    expect(text.split("\n")).toEqual([
+      "BUYER: I want a real person",
+      'TOOL CALL handoff_to_human (made by the server, not the assistant): {"reason":"asked_for_human"}',
+      'TOOL RESULT handoff_to_human: {"ok":true}',
+      "ASSISTANT: I've passed your request to one of our agents.",
+    ]);
+  });
+
   it("shows buyer, context, tool calls, clipped results and the replies the buyer saw", () => {
     const text = transcriptForJudge(trace);
     expect(text).toContain("BUYER: 2 bed in Marina?");

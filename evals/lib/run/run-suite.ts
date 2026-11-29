@@ -29,7 +29,7 @@ import {
 } from "@evals/lib/run/results-file";
 import { runCase, type CaseRun } from "@evals/lib/run/run-case";
 import { whyUnscorable } from "@evals/lib/run/unscorable";
-import { toTrace } from "@evals/lib/trace";
+import { addServerActions, toTrace } from "@evals/lib/trace";
 
 export interface RunEvalOptions {
   cases: EvalCase[];
@@ -117,7 +117,13 @@ export async function runEval(options: RunEvalOptions): Promise<EvalSummary> {
     // 3. Code checks.
     const code = gradeCase(evalCase, run);
     const promptVersion = prompt.version;
-    const trace = toTrace(evalCase, run.conversation, promptVersion);
+    // The server's own handoffs aren't in the conversation: add them, so the judge (and a human) can see them.
+    const trace = addServerActions(toTrace(evalCase, run.conversation, promptVersion), {
+      turns: run.turns,
+      guard_events: run.metas.map((meta) =>
+        Array.isArray(meta.guardEvents) ? (meta.guardEvents as unknown[]) : [],
+      ),
+    });
 
     // 4. The judge.
     let judged: JudgeResult | undefined;

@@ -96,6 +96,11 @@
     "content": "{\"ok\":false,\"error\":\"invalid_input\",\"message\":\"Invalid input for update_lead:\\n✖ Provide at least one field to save.\"}"
   },
   {
+    "role": "server_action",
+    "name": "handoff_to_human",
+    "content": "{\"reason\":\"other\",\"why\":\"the same tool failed 3 times in one message\"}"
+  },
+  {
     "role": "assistant",
     "content": "Sorry, I'm having trouble with this. I've passed your request to a human agent, who will contact you."
   },
@@ -244,6 +249,11 @@
     "role": "tool_result",
     "name": "update_lead",
     "content": "{\"ok\":false,\"error\":\"invalid_input\",\"message\":\"Invalid input for update_lead:\\n✖ Provide at least one field to save.\"}"
+  },
+  {
+    "role": "server_action",
+    "name": "handoff_to_human",
+    "content": "{\"reason\":\"other\",\"why\":\"the same tool failed 3 times in one message\"}"
   },
   {
     "role": "assistant",

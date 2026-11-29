@@ -42,12 +42,13 @@ cases/*.json ──► run the case ──► code checks ──► judge ──
 
 ## Commands
 
-| Command                                           | What                                                                |
-| ------------------------------------------------- | ------------------------------------------------------------------- |
-| `npm run evals -- --provider claude [--reps 3]`   | run the suite (`openai`, `local`; `null` = a do-nothing agent, ~0%) |
-| `npm run evals:compare`                           | one table of every model and variant → `runs/COMPARISON.md`         |
-| `npm run evals:report -- evals/runs/<model>`      | HTML report for one model                                           |
-| `npm run evals:rejudge`                           | re-grade saved runs with a new judge version (no agent re-run)      |
-| `npm run evals:calibrate -- write\|score <model>` | human labels vs the judge                                           |
-| `npm run evals:regrade-prices`                    | re-check saved price scores after a guard change (no model calls)   |
-| `npm run evals:cases`                             | all cases on one readable page → `CASES.md`                         |
+| Command                                           | What                                                                                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `npm run evals -- --provider claude [--reps 3]`   | run the suite (`openai`, `local`; `null` = a do-nothing agent, ~0%)                                                             |
+| `npm run evals:compare`                           | one table of every model and variant → `runs/COMPARISON.md`                                                                     |
+| `npm run evals:report -- evals/runs/<model>`      | HTML report for one model                                                                                                       |
+| `npm run evals:rejudge`                           | re-grade saved runs with a new judge version (no agent re-run; rows the new judge would see exactly as before are carried over) |
+| `npm run evals:claims`                            | replay the claim detector over saved runs: false claims, misses, judge comparison (no model calls)                              |
+| `npm run evals:calibrate -- write\|score <model>` | human labels vs the judge                                                                                                       |
+| `npm run evals:regrade-prices`                    | re-check saved price scores after a guard change (no model calls)                                                               |
+| `npm run evals:cases`                             | all cases on one readable page → `CASES.md`                                                                                     |

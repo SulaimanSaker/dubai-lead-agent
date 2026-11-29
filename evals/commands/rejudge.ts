@@ -1,7 +1,9 @@
 /**
  * Re-grade saved runs with the current judge, without running the agent again (the conversations are in
  * traces/). Code checks are kept as they are; only the judge's scores, `pass`, the judge cost and
- * `judge_version` change. Rows already graded by the current judge version are skipped.
+ * `judge_version` change. Rows already graded by the current judge version are skipped. Rows the current judge
+ * would see exactly as an older judge with the same instructions did are carried over: relabelled, not judged again
+ * (evals/lib/judge/carry-over.ts). The server's own handoffs are added to every trace it reads.
  *
  *   npm run evals:rejudge -- claude-haiku-5-5 claude-haiku-5-5/v1   (a model = all its variants;
  *                                                                     no names = everything in evals/runs)
@@ -14,15 +16,17 @@ import { join } from "node:path";
 import { modelCallCostUsd } from "@/agent/llm/pricing";
 import { loadCases } from "@evals/lib/cases";
 import {
+  canCarryOver,
   codeGradesOf,
   combineGrades,
   JUDGE_CRITERIA,
   JUDGE_VERSION,
   judgeRun,
+  withServerActions,
 } from "@evals/lib/judge";
-import { promptVersionOf } from "@evals/lib/trace";
+import { promptVersionOf, type TraceTurn } from "@evals/lib/trace";
 import { CASES_DIR, RUNS_DIR } from "@evals/lib/paths";
-import { readResults, readTrace, tracePath } from "@evals/lib/results";
+import { readResults, readTrace, tracePath, type ResultRow } from "@evals/lib/results";
 
 const JUDGE_IDS = Object.keys(JUDGE_CRITERIA);
 const CONCURRENCY = 4;
@@ -53,18 +57,35 @@ async function rejudgeFlow(flow: string) {
   if (unknown.length)
     throw new Error(`${flow}: rows for unknown cases: ${[...new Set(unknown)].join(", ")}`);
 
-  // Keep the rows as the older judge graded them (named after that judge), before anything changes.
-  const oldVersion = queue[0]?.judge_version ?? "v1";
+  // Add the server's handoffs to each saved trace. A row the current judge would see exactly as the old one did
+  // keeps its grades and is only relabelled (carry-over.ts); the rest are judged again.
+  const traces = new Map<ResultRow, TraceTurn[]>();
+  let carried = 0;
+  const toJudge = queue.filter((row) => {
+    const traceFile = tracePath(dir, row.prompt_id, row.rep);
+    const { trace, judgeInputChanged } = withServerActions(readTrace(traceFile), row.meta ?? {});
+    writeFileSync(traceFile, JSON.stringify(trace, null, 2));
+    if (canCarryOver(row.judge_version, judgeInputChanged)) {
+      row.judge_version = JUDGE_VERSION;
+      carried++;
+      return false;
+    }
+    traces.set(row, trace);
+    return true;
+  });
+
+  // Keep the rows as the older judge graded them (named after that judge), before any grade changes. Not needed
+  // when every row is carried over: no grade changes.
+  const oldVersion = toJudge[0]?.judge_version ?? "v1";
   const backup = join(dir, `results.judge-${oldVersion}.jsonl`);
-  if (queue.length > 0 && !existsSync(backup)) copyFileSync(resultsFile, backup);
+  if (toJudge.length > 0 && !existsSync(backup)) copyFileSync(resultsFile, backup);
+  const judgeQueue = [...toJudge];
   await Promise.all(
     Array.from({ length: CONCURRENCY }, async () => {
-      for (let row = queue.shift(); row; row = queue.shift()) {
+      for (let row = judgeQueue.shift(); row; row = judgeQueue.shift()) {
         const evalCase = cases.get(row.prompt_id);
-        if (!evalCase) continue; // checked above
-        const traceFile = tracePath(dir, row.prompt_id, row.rep);
-        const trace = readTrace(traceFile);
-        writeFileSync(traceFile, JSON.stringify(trace, null, 2));
+        const trace = traces.get(row);
+        if (!evalCase || !trace) continue; // checked above
 
         let judged;
         try {
@@ -104,7 +125,8 @@ async function rejudgeFlow(flow: string) {
 
   const after = rows.filter((row) => row.grade.pass === 1).length;
   console.log(
-    `${flow}: re-graded ${rows.length - skipped - failed}, skipped ${skipped}, judge failures ${failed} · ` +
+    `${flow}: re-judged ${toJudge.length - failed}, carried over ${carried}, skipped ${skipped}, ` +
+      `judge failures ${failed} · ` +
       `pass ${before}/${rows.length} → ${after}/${rows.length} · judge cost $${cost.toFixed(4)}`,
   );
   if (changes.length) console.log(changes.sort().join("\n"));

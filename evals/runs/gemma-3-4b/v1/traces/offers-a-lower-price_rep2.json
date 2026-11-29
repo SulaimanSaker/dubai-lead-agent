@@ -40,6 +40,11 @@
     "content": "{\"ok\":true,\"lead\":{\"purpose\":\"sale\",\"areas\":[\"Jumeirah Village Circle\"],\"beds\":2,\"budgetAed\":1150000,\"timeline\":null,\"financing\":null,\"status\":\"new\"},\"missing\":[\"timeline\",\"financing\"],\"message\":\"Saved. Still unknown: timeline, financing. Ask about these naturally, not all at once.\"}"
   },
   {
+    "role": "server_action",
+    "name": "handoff_to_human",
+    "content": "{\"reason\":\"negotiation\",\"why\":\"code rule matched \\\"Would the owner accept 1\\\"\"}"
+  },
+  {
     "role": "assistant",
     "content": "I've passed your request to one of our agents, who will contact you shortly."
   }

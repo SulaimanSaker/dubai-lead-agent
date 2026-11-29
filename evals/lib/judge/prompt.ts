@@ -50,6 +50,12 @@ export function transcriptForJudge(trace: TraceTurn[]): string {
     if (turn.role === "context") lines.push(`CONTEXT: ${oneLine(turn.content)}`);
     if (turn.role === "tool_call") lines.push(`TOOL CALL ${turn.name}: ${oneLine(turn.content)}`);
     if (turn.role === "tool_result") lines.push(`TOOL RESULT ${turn.name}: ${clip(turn.content)}`);
+    // A server action reads as a tool call + result, so the judge's system prompt stays the same (judge v4). A
+    // call, because the "grounded" criterion asks for a matching tool call behind every claimed action.
+    if (turn.role === "server_action") {
+      lines.push(`TOOL CALL ${turn.name} (made by the server, not the assistant): ${turn.content}`);
+      lines.push(`TOOL RESULT ${turn.name}: {"ok":true}`);
+    }
     if (turn.role === "assistant") lines.push(`ASSISTANT: ${turn.content}`);
   }
   return lines.join("\n");

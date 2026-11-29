@@ -1,7 +1,10 @@
 /** Which model judges, which version of the judge this is, and what it checks. */
 export const JUDGE_MODEL = "claude-sonnet-5-5";
-/** Saved on every row, so a re-grade knows which rows an older judge graded. */
-export const JUDGE_VERSION = "v3";
+/**
+ * Saved on every row, so a re-grade knows which rows an older judge graded. v4 (2026-11-29): same model and system
+ * prompt as v3; the transcript now shows the server's own handoffs (carry-over.ts).
+ */
+export const JUDGE_VERSION = "v4";
 
 export const JUDGE_CRITERIA = {
   answers:

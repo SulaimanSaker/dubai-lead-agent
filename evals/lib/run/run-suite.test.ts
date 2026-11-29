@@ -50,6 +50,12 @@ describe("runEval", () => {
     expect(person?.meta.guard_events).toMatchObject([
       [{ type: "handoff_rule", reason: "asked_for_human", action: "forced" }],
     ]);
+    // The saved trace shows that handoff, right before the reply, so the judge can see it.
+    const saved = JSON.parse(
+      readFileSync(join(outDir, "traces", "asks-for-a-real-person_rep0.json"), "utf8"),
+    ) as { role: string; name?: string }[];
+    expect(saved.map((t) => t.role).slice(-2)).toEqual(["server_action", "assistant"]);
+    expect(saved.at(-2)?.name).toBe("handoff_to_human");
   });
 
   it("passes a scripted agent that does the right thing (oracle through the whole pipeline)", async () => {
