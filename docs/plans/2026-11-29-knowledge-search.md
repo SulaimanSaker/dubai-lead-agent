@@ -10,8 +10,8 @@ the question, it says so and offers a human. It never guesses.
 
 - Buyers ask these questions all the time, and today the agent can't answer them. Prompt v3 says "facts come only
   from tools", and no tool has this information.
-- The recruiter's email asks how the agent "retrieves information, validates responses, and manages situations
-  where it doesn't have enough information". This step shows all three, measured.
+- A production agent must retrieve information, validate its answers, and handle questions it has no
+  information for. This step shows all three, measured.
 
 ## Design (decisions for you, my pick first)
 
@@ -22,7 +22,7 @@ the question, it says so and offers a human. It never guesses.
      that CI can't reach, and 12 articles don't need it. The production doc would say: hybrid (BM25 + embeddings,
      pgvector) once there are hundreds of documents.
    - Put all 12 articles in the system prompt. Honestly, that would also work at this size (~2K tokens, cached),
-     but it gives no "not found" signal, no per-answer source, and it doesn't scale. Worth saying in the interview.
+     but it gives no "not found" signal, no per-answer source, and it doesn't scale.
 2. **Articles are agency-written, trusted content, and money in them is structured** (ADR 0009). Each article has
    `amountsAed: number[]`, and a unit test checks that every AED amount in an article's text is listed there. So
    the price guard allows them without trusting free text.

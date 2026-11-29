@@ -4,7 +4,7 @@
 model (Gemma 3 4B) and Claude (Haiku 5.5; was Opus 5.5, changed 2026-11-16 for cost, see ADR 0002), with the
 provider picked by `LLM_PROVIDER`.
 
-Built in three small steps. Each step ends with `npm run check` green and its own build-log entry.
+Built in three small steps. Each step ends with `npm run check` green.
 
 ## Step 2a: model layer (`src/agent/llm/`)
 

@@ -58,7 +58,7 @@
 6. Prompt v4 (via the `change-prompt` skill), only if step 4 shows the prompt is needed.
 7. Run all 38 cases × 3 on v4 and compare with v3. Keep v4 only if the security cases improve and nothing else
    gets worse.
-8. ADR 0009, README, close this plan, build log 07.
+8. ADR 0009, README, close this plan.
 
 ## Tests
 
