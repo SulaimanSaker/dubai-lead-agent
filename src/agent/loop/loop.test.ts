@@ -9,6 +9,7 @@ import { FakeProvider, textStep, toolStep, type FakeStep } from "@/agent/testing
 import type { Db } from "@/db/client";
 import { leads, listings } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
+import { searchKnowledge } from "@/tools/search-knowledge";
 import { searchListings } from "@/tools/search-listings";
 
 const NOW = new Date("2026-11-16T10:05:00Z"); // Mon 16 Nov 2026, 14:05 in Dubai
@@ -486,5 +487,62 @@ describe("runAgentTurn: edge cases from review", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("runAgentTurn: the prompt version's tools", () => {
+  const V3_TOOLS = [
+    "search_listings",
+    "get_listing",
+    "update_lead",
+    "get_available_slots",
+    "book_viewing",
+    "handoff_to_human",
+  ];
+  const resultOf = (message: LlmMessage | undefined) =>
+    JSON.parse((message as { result: string }).result) as Record<string, unknown>;
+
+  it("sends the version's tools to the model, in the version's order", async () => {
+    const { provider, run } = turn([textStep("Which area?")]);
+    await run();
+    expect(provider.requests[0]?.tools.map((tool) => tool.name)).toEqual(V3_TOOLS);
+  });
+
+  it("won't run a tool that exists but isn't in the version (search_knowledge under v3)", async () => {
+    const { provider, run } = turn([
+      toolStep(["search_knowledge", { query: "DLD transfer fee" }]),
+      textStep("Let me check with a colleague."),
+    ]);
+    const result = await run();
+    const toolResult = resultOf(provider.requests[1]?.messages.find((m) => m.role === "tool"));
+    expect(toolResult).toMatchObject({ ok: false, error: "unknown_tool" });
+    expect(toolResult.message).toContain(V3_TOOLS.join(", "));
+    expect(result.outcome).toBe("replied");
+  });
+
+  it("runs search_knowledge for a version that offers it", async () => {
+    const withKnowledge = {
+      ...CURRENT_PROMPT,
+      version: "test-knowledge",
+      tools: [...CURRENT_PROMPT.tools, searchKnowledge],
+    };
+    const { provider, run } = turn(
+      [
+        toolStep(["search_knowledge", { query: "DLD transfer fee" }]),
+        textStep("The DLD fee is 4% of the price."),
+      ],
+      { prompt: withKnowledge },
+    );
+    await run();
+    expect(provider.requests[0]?.tools.map((tool) => tool.name)).toEqual([
+      ...V3_TOOLS,
+      "search_knowledge",
+    ]);
+    const toolResult = resultOf(provider.requests[1]?.messages.find((m) => m.role === "tool"));
+    expect(toolResult).toMatchObject({
+      ok: true,
+      found: true,
+      articles: [{ id: "dld-transfer-fee" }],
+    });
   });
 });

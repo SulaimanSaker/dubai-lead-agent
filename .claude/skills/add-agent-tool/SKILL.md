@@ -16,7 +16,10 @@ so those are part of the prompt — write them carefully.
    - `description` — one or two sentences: what it does and **when to use it** (and when not to).
    - `run(input)` — the implementation. May import `@/db` only (never `@/agent` or `@/app`).
    - Expected "no result" situations (nothing found, slot taken) are **normal return values** with a clear message for the model, not exceptions.
-3. **Register** the tool in the tool registry (`src/tools/index.ts`) so adapters can expose it.
+3. **Register** the tool in `ALL_TOOLS` (`src/tools/index.ts`). That alone exposes it to no one: the model sees,
+   and the loop runs, only the tools in the prompt version's `tools` list. To offer it, make a **new prompt
+   version** with the `change-prompt` skill and add the tool to that version's `tools`. Never add it to a
+   released version (its eval results would stop being comparable).
 4. **Unit tests** in `src/tools/<kebab-name>.test.ts` — no model calls:
    - happy path,
    - invalid input is rejected by the schema,

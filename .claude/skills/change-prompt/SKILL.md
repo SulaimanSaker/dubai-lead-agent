@@ -12,6 +12,9 @@ Prompts are code. A prompt change can fix one case and silently break five other
 
 1. **Find the reason.** Name the failing eval cases or traces that motivate the change. No reason → no change.
 2. **Copy** the current version: `src/agent/prompts/vN.ts` → `src/agent/prompts/vN+1.ts`. Never edit a released version in place.
+   A version is everything the model reads: `stable`, `dynamic`, `priceCorrection` and `tools`. Set `tools`
+   explicitly (reuse the old list, e.g. `tools: PROMPT_V3.tools`, or extend it). Adding or removing a tool is a
+   prompt change too.
 3. **Make the smallest change** that addresses the reason. Prefer:
    - a clear rule with a priority ("Never quote a price that did not come from a tool"),
    - a short example of good behaviour,

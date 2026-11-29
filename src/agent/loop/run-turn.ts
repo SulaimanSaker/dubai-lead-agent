@@ -17,7 +17,7 @@ import { LlmError, toAssistantMessage, type LlmMessage, type LlmResult } from "@
 import { addCosts, modelCallCostUsd } from "@/agent/llm/pricing";
 import { handoffAfterFailures } from "@/agent/loop/auto-handoff";
 import { isMisuse, runTool } from "@/agent/loop/run-tool";
-import { TOOL_DEFS } from "@/agent/loop/tool-defs";
+import { toolDefsFor } from "@/agent/loop/tool-defs";
 import { turnContextMessage } from "@/agent/loop/turn-context";
 import {
   DEFAULT_LIMITS,
@@ -114,7 +114,7 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurnResu
         result = await input.provider.generate({
           system: prompt.stable,
           messages: conversation,
-          tools: [...TOOL_DEFS],
+          tools: [...toolDefsFor(prompt.tools)],
           signal: abort.signal,
         });
       } catch (error) {
@@ -139,7 +139,7 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurnResu
       if (result.stop === "tool_use" && result.toolCalls.length > 0) {
         add(toAssistantMessage(result));
         for (const call of result.toolCalls) {
-          const toolMessage = await runTool(call, ctx, toolLog, trace);
+          const toolMessage = await runTool(call, ctx, toolLog, trace, prompt.tools);
           add(toolMessage);
           if (toolMessage.isError && isMisuse(toolMessage.result)) {
             failures.set(call.name, (failures.get(call.name) ?? 0) + 1);

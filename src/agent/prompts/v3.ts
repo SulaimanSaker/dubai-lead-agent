@@ -41,4 +41,5 @@ export const PROMPT_V3: PromptVersion = {
   stable,
   dynamic: PROMPT_V2.dynamic,
   priceCorrection: PROMPT_V2.priceCorrection,
+  tools: PROMPT_V2.tools,
 };

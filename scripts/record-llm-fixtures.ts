@@ -16,7 +16,8 @@ import { readLlmConfig } from "@/agent/llm/config";
 import { createLocalProvider } from "@/agent/llm/local";
 import { createOpenAiProvider } from "@/agent/llm/openai";
 import type { LlmMessage, LlmProvider, LlmRequest } from "@/agent/llm/types";
-import { TOOL_DEFS } from "@/agent/loop";
+import { toolDefsFor } from "@/agent/loop";
+import { CURRENT_PROMPT } from "@/agent/prompts";
 
 // Fixed for every scenario (a recording never changes the system prompt mid-conversation).
 const SYSTEM =
@@ -103,7 +104,11 @@ async function main() {
   const dir = "src/agent/llm/fixtures";
   mkdirSync(dir, { recursive: true });
   for (const [scenario, messages] of Object.entries(SCENARIOS)) {
-    const request: LlmRequest = { system: SYSTEM, messages, tools: [...TOOL_DEFS] };
+    const request: LlmRequest = {
+      system: SYSTEM,
+      messages,
+      tools: [...toolDefsFor(CURRENT_PROMPT.tools)],
+    };
     const started = Date.now();
     const result = await provider.generate(request);
     const file = `${dir}/${which}-${scenario}.json`;

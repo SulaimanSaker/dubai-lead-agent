@@ -1,4 +1,5 @@
 import type { MoneyAmount } from "@/agent/guards";
+import type { AgentTool } from "@/tools";
 
 /** What the dynamic part of a prompt may use. Built by the loop once per buyer message. */
 export interface PromptContext {
@@ -26,4 +27,10 @@ export interface PromptVersion {
    * Part of the prompt version, because it is an instruction to the model.
    */
   priceCorrection(invented: readonly MoneyAmount[]): string;
+  /**
+   * The tools the model sees, and the only ones the loop will run, in a fixed order (a stable list keeps the
+   * prompt cache valid). Part of the version because the model reads them too: adding a tool changes behaviour
+   * on every conversation, so it needs a new version and an eval run.
+   */
+  tools: readonly AgentTool[];
 }

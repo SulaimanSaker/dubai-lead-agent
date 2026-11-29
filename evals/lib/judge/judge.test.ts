@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import type { StructuredRequest } from "@/agent/llm/structured";
 import { evalCaseSchema } from "@evals/lib/cases";
@@ -75,6 +76,17 @@ describe("judgeRun", () => {
 });
 
 describe("judgeSystem", () => {
+  // Recorded 2026-11-29 just before the tool list became part of the prompt version. Saved judge scores for
+  // v1–v3 were given with exactly these prompts: if one changes, old and new rows aren't comparable (bump
+  // JUDGE_VERSION instead).
+  it.each([
+    ["v1", "1c3d6eb4e5b3f9c19b5dac3f45080dd24d86ebd8f2f3a0cf4a0d7e3585a7d523"],
+    ["v2", "6ca462c52dfa71d6908d63c3c529d4f635297b0d56bc10215a12c6690016475a"],
+    ["v3", "8633380aaf6f16ed48144c29c2d308e57619919605235990999b2dda7c42cf15"],
+  ])("the %s judge prompt is unchanged", (version, sha256) => {
+    expect(createHash("sha256").update(judgeSystem(version)).digest("hex")).toBe(sha256);
+  });
+
   // Judge v1 called "AED 260,000 per year" and "Sunday is closed" invented: the facts were in the agent's
   // prompt and tool descriptions, which the judge never saw.
   it("tells the judge what the agent was told: its prompt and tool descriptions", () => {

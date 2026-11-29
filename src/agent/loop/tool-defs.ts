@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { LlmToolDef } from "@/agent/llm";
-import { TOOLS, type AgentTool } from "@/tools";
+import type { AgentTool } from "@/tools";
 
 /** One tool as the model sees it: name, description and the JSON Schema of its input. */
 export function toToolDef(tool: AgentTool): LlmToolDef {
@@ -14,5 +14,17 @@ export function toToolDef(tool: AgentTool): LlmToolDef {
   };
 }
 
-/** Every tool, in a fixed order (a stable tool list keeps the prompt cache valid). */
-export const TOOL_DEFS: readonly LlmToolDef[] = TOOLS.map(toToolDef);
+const cache = new WeakMap<readonly AgentTool[], readonly LlmToolDef[]>();
+
+/**
+ * A prompt version's tools as the model sees them, in the version's order (a stable list keeps the prompt cache
+ * valid). Built once per list.
+ */
+export function toolDefsFor(tools: readonly AgentTool[]): readonly LlmToolDef[] {
+  let defs = cache.get(tools);
+  if (!defs) {
+    defs = tools.map(toToolDef);
+    cache.set(tools, defs);
+  }
+  return defs;
+}

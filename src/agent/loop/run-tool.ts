@@ -2,28 +2,33 @@
 import type { LlmMessage, LlmToolCall } from "@/agent/llm";
 import type { ToolLogEntry } from "@/agent/loop/types";
 import type { TurnTrace } from "@/agent/tracing";
-import { TOOLS_BY_NAME, type ToolContext } from "@/tools";
+import type { AgentTool, ToolContext } from "@/tools";
 
 /** Tool errors that mean "the model is using the tool wrong", not normal results like "slot taken". */
 const MISUSE_ERRORS = new Set(["invalid_input", "unknown_tool", "tool_crashed"]);
 
-/** Run one tool call. Every problem becomes an error result the model can read; nothing throws. */
+/**
+ * Run one tool call. Every problem becomes an error result the model can read; nothing throws.
+ * `tools` is the prompt version's list: a tool that exists but isn't in it is unknown here, so a model can't
+ * run a tool its version doesn't offer (e.g. one it saw in an older turn or guessed).
+ */
 export async function runTool(
   call: LlmToolCall,
   ctx: ToolContext,
   toolLog: ToolLogEntry[],
   trace: TurnTrace,
+  tools: readonly AgentTool[],
 ): Promise<Extract<LlmMessage, { role: "tool" }>> {
   const started = Date.now();
   const span = trace.toolCall({ callId: call.id, name: call.name, input: call.input });
-  const tool = TOOLS_BY_NAME.get(call.name);
+  const tool = tools.find((candidate) => candidate.name === call.name);
   let result: { ok: boolean; error?: string; message?: string };
 
   if (!tool) {
     result = {
       ok: false,
       error: "unknown_tool",
-      message: `There is no tool called "${call.name}". Use one of: ${[...TOOLS_BY_NAME.keys()].join(", ")}.`,
+      message: `There is no tool called "${call.name}". Use one of: ${tools.map((t) => t.name).join(", ")}.`,
     };
   } else if (call.inputError) {
     result = { ok: false, error: "invalid_input", message: call.inputError };

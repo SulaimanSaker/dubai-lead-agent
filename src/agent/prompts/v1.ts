@@ -1,5 +1,13 @@
 import { priceCorrectionNote } from "@/agent/guards";
 import type { PromptContext, PromptVersion } from "@/agent/prompts/types";
+import {
+  bookViewing,
+  getAvailableSlots,
+  getListing,
+  handoffToHuman,
+  searchListings,
+  updateLead,
+} from "@/tools";
 
 /**
  * Prompt v1. RELEASED: never edit in place. Copy to v2.ts with the `change-prompt` skill.
@@ -47,4 +55,7 @@ export const PROMPT_V1: PromptVersion = {
   stable,
   dynamic,
   priceCorrection: priceCorrectionNote,
+  // The six tools v1–v3 were measured with, in the order the model always saw them (added 2026-11-29 when the
+  // tool list became part of the version; the list itself is unchanged).
+  tools: [searchListings, getListing, updateLead, getAvailableSlots, bookViewing, handoffToHuman],
 };

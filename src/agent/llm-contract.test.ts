@@ -19,7 +19,8 @@ import {
   type LlmResult,
   type ProviderName,
 } from "@/agent/llm";
-import { TOOL_DEFS } from "@/agent/loop";
+import { toolDefsFor } from "@/agent/loop";
+import { CURRENT_PROMPT } from "@/agent/prompts";
 import { TOOLS_BY_NAME } from "@/tools";
 
 const PROVIDERS: ProviderName[] = ["claude", "openai", "local"];
@@ -45,7 +46,7 @@ function buildMessages(provider: ProviderName, messages: LlmMessage[]) {
   const request: LlmRequest = {
     system: "rules",
     messages,
-    tools: [...TOOL_DEFS],
+    tools: [...toolDefsFor(CURRENT_PROMPT.tools)],
   };
   switch (provider) {
     case "claude":

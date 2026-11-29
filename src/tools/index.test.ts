@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { TOOLS, TOOLS_BY_NAME } from "@/tools";
+import { ALL_TOOLS, TOOLS_BY_NAME } from "@/tools";
 
 /**
  * Contract for every tool, checked automatically: if someone adds a tool that breaks these rules,
@@ -8,13 +8,13 @@ import { TOOLS, TOOLS_BY_NAME } from "@/tools";
  */
 describe("tool registry", () => {
   it("has unique snake_case names", () => {
-    const names = TOOLS.map((t) => t.name);
+    const names = ALL_TOOLS.map((t) => t.name);
     expect(new Set(names).size).toBe(names.length);
     for (const name of names) expect(name).toMatch(/^[a-z][a-z0-9_]*$/);
-    expect(TOOLS_BY_NAME.size).toBe(TOOLS.length);
+    expect(TOOLS_BY_NAME.size).toBe(ALL_TOOLS.length);
   });
 
-  it.each(TOOLS.map((t) => [t.name, t] as const))(
+  it.each(ALL_TOOLS.map((t) => [t.name, t] as const))(
     "%s has a useful description and a JSON Schema the model can read",
     (_name, tool) => {
       expect(tool.description.length).toBeGreaterThan(40);

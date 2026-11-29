@@ -1,5 +1,5 @@
 /** What the judge reads: a fixed system prompt per prompt version, then one conversation as data. */
-import { TOOL_DEFS } from "@/agent/loop";
+import { toolDefsFor } from "@/agent/loop";
 import { PROMPTS } from "@/agent/prompts";
 import { JUDGE_CRITERIA } from "@evals/lib/judge/criteria";
 import type { TraceTurn } from "@evals/lib/trace";
@@ -30,7 +30,9 @@ ${prompt.stable}
 </assistant_instructions>
 
 <assistant_tools>
-${TOOL_DEFS.map((tool) => `- ${tool.name}: ${tool.description}`).join("\n")}
+${toolDefsFor(prompt.tools)
+  .map((tool) => `- ${tool.name}: ${tool.description}`)
+  .join("\n")}
 </assistant_tools>`;
 }
 
