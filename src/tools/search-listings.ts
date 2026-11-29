@@ -82,6 +82,8 @@ export const searchListings = defineTool({
     "property. Returns at most 5 matches, cheapest first. Never mention a property or price that this tool " +
     "(or get_listing) did not return.",
   inputSchema,
+  // The title is each listing's only free text in this result.
+  untrustedText: { at: "listings", fields: ["title"] },
   async run(input, { db }) {
     const where = buildFilters(input, { withPriceLimit: true });
     const [rows, totals] = await Promise.all([

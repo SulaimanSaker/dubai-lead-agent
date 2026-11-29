@@ -87,13 +87,16 @@ trigger), English and Arabic, and a guard event each:
     is from the owner." keeps the first sentence). The payment check and the claims guard still cover the actions.
   - The filter is keyed on tool names (`get_listing`, `search_listings`, `book_viewing`). A new or renamed tool that
     returns listing text needs a branch in `untrusted-results.ts` and a test; a field list declared on each tool
-    would be sturdier.
+    would be sturdier. **Resolved 2026-11-29** (plan `docs/plans/2026-11-29-untrusted-fields-per-tool.md`): each
+    tool declares its fields in `untrustedText`, the filter reads the declaration, and a contract test in
+    `src/tools/index.test.ts` fails on listing text outside the declared fields.
   - `area` and `handoverDate` are not filtered (short and structured in the seed; a free-text feed would need it).
   - Honest process answers that tell the buyer to send money ("you usually transfer the deposit to the landlord
     when you sign the Ejari") get the fixed reply too. Tested as an accepted cost.
   - The raw buyer message, hidden characters included, stays in the Langfuse trace input: the one place a human
     can still see what was hidden. The conversation, the rules and the model get the cleaned text.
   - Tool results saved before this change are replayed to the model unfiltered (append-only history, ADR 0006).
-- **Rules for new code:** a new tool that returns text written by others must go through `filterUntrustedResult`.
+- **Rules for new code:** a new tool that returns text written by others must go through `filterUntrustedResult`
+  (since 2026-11-29: by declaring those fields in `untrustedText`, not by adding a branch).
   A new rule needs "must not trigger" tests, and the seed / knowledge / eval-message tests must stay green. Tests of
   an inner layer (the price guard, the runner) need planted text the filter lets through, or they test nothing.

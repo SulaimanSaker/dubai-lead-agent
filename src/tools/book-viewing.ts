@@ -32,6 +32,8 @@ export const bookViewing = defineTool({
         "Start time exactly as returned by get_available_slots, e.g. '2026-11-17T10:00:00+04:00'.",
       ),
   }),
+  // The result repeats the listing's title, and `message` is built from it.
+  untrustedText: { at: "listing", fields: ["title"], repeatedIn: ["message"] },
   async run({ listingId, startsAt }, ctx) {
     const { db, now } = ctx;
     const listing = await db.query.listings.findFirst({

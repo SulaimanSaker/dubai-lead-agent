@@ -27,7 +27,9 @@ This folder is the "brain": system prompts, the tool-calling loop and the guardr
   `loop/budget-check.ts`); a reply never has bank details, a payment instruction or a granted discount
   (`guards/payments.ts`, loop step 4b); listing text in tool results is filtered before the model reads it
   (`guards/untrusted-text.ts`, `loop/untrusted-results.ts`), and hidden characters are stripped from buyer messages.
-  A new tool that returns text written by others goes through `filterUntrustedResult`. A new rule needs "must not
+  A new tool that returns text written by others declares those fields in `untrustedText` (`src/tools/types.ts`);
+  `filterUntrustedResult` reads the declaration, so never add a tool name to `untrusted-results.ts`. The contract
+  test in `src/tools/index.test.ts` fails on undeclared listing text. A new rule needs "must not
   trigger" tests; the seed listings, knowledge articles and eval buyer messages must stay untouched
   (`untrusted-text.test.ts`, `evals/lib/untrusted-text-on-cases.test.ts`).
 - Every fixed reply (`guards/safe-replies.ts`) must pass every reply check (test in `payments.test.ts`).

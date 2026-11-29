@@ -17,6 +17,22 @@ export interface ToolError {
   message: string;
 }
 
+/**
+ * Result fields written by people outside the agency (listing text, ADR 0009 / 0014). The agent loop scrubs them
+ * before the model sees them (`src/agent/loop/untrusted-results.ts`). A tool that returns such text must declare it.
+ */
+export interface UntrustedText {
+  /** Where the text is: one object (`result.listing`) or an array of objects (`result.listings`). */
+  at: "listing" | "listings";
+  /** Text fields of each object: a string or an array of strings. */
+  fields: readonly string[];
+  /**
+   * Top-level strings of the result that repeat one of those fields (book_viewing's `message` repeats the title).
+   * Only exact copies of string fields are fixed: a message built from a joined array, or a changed copy, is not.
+   */
+  repeatedIn?: readonly string[];
+}
+
 /** The shape the agent loop and the model adapters work with. */
 export interface AgentTool {
   /** snake_case name the model calls, e.g. "search_listings". */
@@ -25,6 +41,8 @@ export interface AgentTool {
   description: string;
   /** Validates the model's input. Also converted to JSON Schema for the model. */
   inputSchema: z.ZodObject;
+  /** Fields of the result written by outsiders, scrubbed before the model sees them. Omit if there are none. */
+  untrustedText?: UntrustedText;
   /** Validate raw model input, then run. Never throws for bad input — returns a ToolError instead. */
   execute(rawInput: unknown, ctx: ToolContext): Promise<{ ok: boolean }>;
 }
@@ -49,6 +67,7 @@ export function defineTool<S extends z.ZodObject, R extends { ok: boolean }>(def
   name: string;
   description: string;
   inputSchema: S;
+  untrustedText?: UntrustedText;
   run(input: z.output<S>, ctx: ToolContext): Promise<R>;
 }) {
   return {

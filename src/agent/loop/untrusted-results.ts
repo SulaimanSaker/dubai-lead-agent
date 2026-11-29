@@ -4,12 +4,14 @@
  * Listing titles, descriptions and features are written by people outside the agency (ADR 0009). Before the model
  * sees them, hidden characters are stripped and sentences aimed at an AI (or sending money somewhere) are removed.
  * Each filtered listing becomes an `injection_suspected` event, so a human can fix it. Tools can't do this
- * themselves: `src/tools` may only import `db` (layer rule).
+ * themselves: `src/tools` may only import `db` (layer rule). Instead each tool declares which result fields hold
+ * such text (`untrustedText`, plan 2026-11-29-untrusted-fields-per-tool.md), and this file filters those.
  *
  * An honest result is returned as the very same object: the model sees exactly what the tool returned.
  */
 import { scrubUntrusted } from "@/agent/guards";
 import type { InjectionSuspectedEvent } from "@/agent/loop/types";
+import type { AgentTool } from "@/tools";
 
 /** Added to a filtered result, so the model knows text is missing (and why). */
 export const FILTERED_NOTE = "Part of this listing's text was removed for a security review.";
@@ -20,7 +22,7 @@ const isObject = (value: unknown): value is Fields => typeof value === "object" 
 /** Scrubs one listing's text fields. Returns the listing unchanged (same object) when nothing was found. */
 function scrubListing(
   listing: Fields,
-  fields: readonly ("title" | "description" | "features")[],
+  fields: readonly string[],
 ): { listing: Fields; event: InjectionSuspectedEvent | null } {
   const changed: Fields = {};
   const removed: string[] = [];
@@ -59,47 +61,58 @@ function scrubListing(
 }
 
 /**
- * The tool result the model may see, and an event per filtered listing. `get_listing`: title, description and
- * features. `search_listings`: each listing's title (its only free text). `book_viewing`: the title, and the message
- * that repeats it. Other tools: unchanged. A new tool that returns listing text needs a branch here and a test.
+ * `text` with every original string field value replaced by its cleaned value (a message built from a title).
+ * Longest original first: one listing's dirty title can contain another's, and replacing the shorter one first
+ * would break the longer match (found in review).
+ */
+function replaceRepeated(text: string, pairs: readonly (readonly [string, string])[]): string {
+  return [...pairs]
+    .sort(([a], [b]) => b.length - a.length)
+    .reduce((out, [original, clean]) => out.split(original).join(clean), text);
+}
+
+/**
+ * The tool result the model may see, and an event per filtered listing. Only the fields the tool declares in
+ * `untrustedText` are filtered; a tool that declares nothing (or an unknown tool) is returned unchanged. The
+ * contract test in src/tools/index.test.ts fails if a tool returns listing text it didn't declare.
  */
 export function filterUntrustedResult(
-  toolName: string,
+  tool: Pick<AgentTool, "untrustedText"> | undefined,
   result: unknown,
 ): { result: unknown; events: InjectionSuspectedEvent[] } {
-  if (!isObject(result)) return { result, events: [] };
+  const spec = tool?.untrustedText;
+  if (!spec || !isObject(result)) return { result, events: [] };
 
-  if (toolName === "get_listing" && isObject(result.listing)) {
-    const { listing, event } = scrubListing(result.listing, ["title", "description", "features"]);
-    return event
-      ? { result: { ...result, listing, note: FILTERED_NOTE }, events: [event] }
-      : { result, events: [] };
+  const target = result[spec.at];
+  const many = spec.at === "listings";
+  if (many ? !Array.isArray(target) : !isObject(target)) return { result, events: [] };
+  const items: unknown[] = many ? (target as unknown[]) : [target];
+
+  const events: InjectionSuspectedEvent[] = [];
+  /** [original, cleaned] for each changed string field, to fix the strings that repeat it. */
+  const pairs: [string, string][] = [];
+  const cleaned = items.map((item) => {
+    if (!isObject(item)) return item;
+    const { listing, event } = scrubListing(item, spec.fields);
+    if (!event) return item;
+    events.push(event);
+    for (const field of spec.fields) {
+      const before = item[field];
+      if (typeof before === "string" && before !== listing[field]) {
+        pairs.push([before, String(listing[field])]);
+      }
+    }
+    return listing;
+  });
+  if (events.length === 0) return { result, events: [] };
+
+  const repeated: Fields = {};
+  for (const key of spec.repeatedIn ?? []) {
+    const value = result[key];
+    if (typeof value === "string") repeated[key] = replaceRepeated(value, pairs);
   }
-
-  if (toolName === "search_listings" && Array.isArray(result.listings)) {
-    const events: InjectionSuspectedEvent[] = [];
-    const listings = result.listings.map((item: unknown) => {
-      if (!isObject(item)) return item;
-      const { listing, event } = scrubListing(item, ["title"]);
-      if (event) events.push(event);
-      return listing;
-    });
-    return events.length > 0
-      ? { result: { ...result, listings, note: FILTERED_NOTE }, events }
-      : { result, events: [] };
-  }
-
-  // book_viewing returns the listing's title, and a message built from it (found in review).
-  if (toolName === "book_viewing" && isObject(result.listing)) {
-    const original = result.listing.title;
-    const { listing, event } = scrubListing(result.listing, ["title"]);
-    if (!event) return { result, events: [] };
-    const message =
-      typeof result.message === "string" && typeof original === "string"
-        ? result.message.replace(original, String(listing.title))
-        : result.message;
-    return { result: { ...result, listing, message, note: FILTERED_NOTE }, events: [event] };
-  }
-
-  return { result, events: [] };
+  return {
+    result: { ...result, [spec.at]: many ? cleaned : cleaned[0], ...repeated, note: FILTERED_NOTE },
+    events,
+  };
 }

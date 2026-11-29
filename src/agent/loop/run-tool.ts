@@ -51,7 +51,7 @@ export async function runTool(
 
   // Listing text written by others: hidden characters and AI-aimed sentences removed before the model (and the
   // trace) sees the result. Honest results are untouched (untrusted-results.ts).
-  const filtered = filterUntrustedResult(call.name, result);
+  const filtered = filterUntrustedResult(tool, result);
   filtered.events.forEach(onGuard);
   result = filtered.result as typeof result;
 

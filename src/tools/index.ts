@@ -7,7 +7,7 @@ import { searchListings } from "@/tools/search-listings";
 import type { AgentTool } from "@/tools/types";
 import { updateLead } from "@/tools/update-lead";
 
-export type { AgentTool, ToolContext, ToolError } from "@/tools/types";
+export type { AgentTool, ToolContext, ToolError, UntrustedText } from "@/tools/types";
 export {
   bookViewing,
   getAvailableSlots,
