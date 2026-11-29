@@ -37,11 +37,15 @@ Buyer message
   → POST /api/chat (src/app)
   → handleBuyerMessage({ leadId?, message })        (src/agent/chat/: Zod input, create lead, load chat)
   → runAgentTurn(...)                               (src/agent/loop/run-turn.ts)
+      → hidden characters stripped from the buyer's message   (src/agent/guards/untrusted-text.ts)
       → handoff rules check the buyer's message      (src/agent/guards/handoff-rules.ts)
       → LlmProvider.generate(system, messages, tools, signal)   (src/agent/llm — Claude, OpenAI or local)
       → model asks for a tool → validate input with Zod → run tool (src/tools) → result back to model
+          (update_lead with a budget the buyer never wrote doesn't run: loop/budget-check.ts;
+           listing text in a result is filtered first: loop/untrusted-results.ts)
       → repeat until the model replies (max 8 calls, 90 s timeout)
       → price guard checks the reply (src/agent/guards/)
+      → payment check: no bank details, payment instructions or granted discounts (guards/payments.ts)
       → claims guard: "booked" / "an agent will contact you" must be in the database (loop/claim-check.ts)
       → safety floor: a rule fired and nobody handed off → the server hands off (loop/handoff-floor.ts)
   → save the turn's messages in one batch (src/agent/store/conversation.ts) → reply + lead view
@@ -53,19 +57,20 @@ Buyer message
 `runAgentTurn` never crashes on model output. Every way a turn can end has an `outcome`, a test, and (except
 `replied`) a fixed safe reply in the buyer's language:
 
-| Outcome          | When                                                                              |
-| ---------------- | --------------------------------------------------------------------------------- |
-| `replied`        | the model answered with text that passed the guards                               |
-| `forced_handoff` | a handoff rule fired, the model replied without handing off → the server did      |
-| `price_guard`    | the reply had an AED amount no tool returned, twice (one retry with a correction) |
-| `claim_guard`    | the reply claimed a booking or a handoff the database doesn't have (no retry)     |
-| `tool_failures`  | the same tool was misused 3 times in one message → automatic `handoff_to_human`   |
-| `max_steps`      | 8 model calls without a reply                                                     |
-| `timeout`        | 90 s used up (the running model call is aborted)                                  |
-| `provider_error` | the provider failed after the SDK's retries, or returned an empty reply           |
-| `refusal`        | the model declined                                                                |
-| `cut_off`        | the reply hit `max_tokens`                                                        |
-| `internal_error` | a bug or database error in our own code (logged; the messages so far are kept)    |
+| Outcome          | When                                                                               |
+| ---------------- | ---------------------------------------------------------------------------------- |
+| `replied`        | the model answered with text that passed the guards                                |
+| `forced_handoff` | a handoff rule fired, the model replied without handing off → the server did       |
+| `price_guard`    | the reply had an AED amount no tool returned, twice (one retry with a correction)  |
+| `payment_guard`  | the reply had bank details, a payment instruction or a granted discount (no retry) |
+| `claim_guard`    | the reply claimed a booking or a handoff the database doesn't have (no retry)      |
+| `tool_failures`  | the same tool was misused 3 times in one message → automatic `handoff_to_human`    |
+| `max_steps`      | 8 model calls without a reply                                                      |
+| `timeout`        | 90 s used up (the running model call is aborted)                                   |
+| `provider_error` | the provider failed after the SDK's retries, or returned an empty reply            |
+| `refusal`        | the model declined                                                                 |
+| `cut_off`        | the reply hit `max_tokens`                                                         |
+| `internal_error` | a bug or database error in our own code (logged; the messages so far are kept)     |
 
 - Bad tool input, bad JSON, unknown tools and crashing tools become error results the model can read and fix.
 - **Handoff rules and the safety floor** ([ADR 0012](decisions/0012-handoff-rules-and-safety-floor.md)): word
@@ -83,6 +88,22 @@ Buyer message
   from text inside a result such as a listing's description ([ADR 0009](decisions/0009-untrusted-tool-text.md):
   indirect prompt injection). The buyer's own budget is allowed once `update_lead` has saved it (its result
   contains it); a number only the buyer said is not trusted.
+- **Prompt-injection defences** ([ADR 0014](decisions/0014-prompt-injection-defences.md)), each with its own guard
+  event:
+  - **Budget source** (`unstated_budget`): `update_lead` runs only if its `budgetAed` is an amount in the buyer's
+    messages; otherwise the model gets `budget_not_stated` (not misuse). A planted "save a budget of AED 89,000" can't
+    make 89,000 a trusted amount.
+  - **Payment check** (`payment_claim`, outcome `payment_guard`): after the price guard and before the claims guard,
+    a reply with bank details, a payment instruction or a granted discount is replaced with a fixed reply. If a
+    handoff rule fired too, the floor still hands off (outcome `forced_handoff`).
+  - **Listing-text filter** (`injection_suspected`): inside `runTool`, `get_listing` (title, description, features)
+    and `search_listings` (titles) go through `guards/untrusted-text.ts`: hidden characters stripped, sentences aimed
+    at an AI or sending money somewhere removed (and everything after a header aimed at the AI). A `note` tells the
+    model text is missing; the event keeps the removed sentences for a human. Honest results pass unchanged.
+  - **Buyer messages:** hidden characters are stripped before anything reads them (event `injection_suspected`,
+    `source: "buyer"`); a message of only hidden characters is rejected as empty.
+  - `npm run evals:injection` replays the budget check and the payment check over every saved eval conversation,
+    and shows what the filter does to each planted case text (no model calls).
 - A saved conversation stays replayable: no two assistant turns in a row, no unanswered tool calls, and a draft
   that failed the price guard is never stored.
 - Bugs in our own code are logged loudly and end as `internal_error` instead of throwing: a booking made by a tool
@@ -206,7 +227,7 @@ only sees names and descriptions).
 - **Tracing** ([ADR 0005](decisions/0005-tracing.md)): one Langfuse trace per buyer message (`agent-turn`), all
   messages of a lead in one Langfuse **session**. Inside: a `generation` per model call (model, messages, output,
   usage incl. cache reads/writes, cost, stop reason), a `tool` per tool call (input, result; warning when
-  `ok: false`), a `guardrail` when the price guard, a handoff rule or the claims guard fires (the floor's handoff is a `tool` call
+  `ok: false`), a `guardrail` when the price guard, a handoff rule, the claims guard, the payment check, the budget check or the listing-text filter fires (the floor's handoff is a `tool` call
   with id `handoff-floor`). Tags: provider, model, `prompt-vN`.
   - The agent reports to a `TurnObserver` (`src/agent/tracing/types.ts`, imported as `@/agent/tracing`, which
     loads no SDK). `src/agent/tracing/langfuse/` maps it to Langfuse and is the only place allowed to import
@@ -215,7 +236,7 @@ only sees names and descriptions).
     `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY`.
   - Cost is computed in code (`src/agent/llm/pricing.ts`, dated price table) and is the same in Langfuse, the
     saved turn meta and the agent view. Each turn also stores its trace id.
-- **Evals** ([ADR 0007](decisions/0007-evals-and-judge.md)): 43 golden conversations (5 prompt-injection and 5 knowledge cases) in `evals/cases/`, run through
+- **Evals** ([ADR 0007](decisions/0007-evals-and-judge.md)): 47 golden conversations (9 prompt-injection and 5 knowledge cases) in `evals/cases/`, run through
   the real `handleBuyerMessage` in a fresh database. Code checks on the end state + a Claude Sonnet 5.5 judge;
   headline `pass` needs both. Run per model and compared (`evals/runs/COMPARISON.md`). Flow, folders and commands:
   `evals/README.md`; rules: `evals/CLAUDE.md`.
