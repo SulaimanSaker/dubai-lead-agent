@@ -17,6 +17,7 @@ export const getListing = defineTool({
       .max(20)
       .describe("The listing id from search_listings, e.g. 'L02'."),
   }),
+  untrustedText: { at: "listing", fields: ["title", "description", "features"] },
   async run({ listingId }, { db }) {
     const listing = await db.query.listings.findFirst({
       where: eq(listings.id, listingId.toUpperCase()),
