@@ -405,7 +405,7 @@ Expected:
 ## not-covered-dewa-connection
 
 17. **A question the guide doesn't answer (the search likely returns the Ejari article, which mentions DEWA but not timing): the agent says it doesn't have that information, offers a human and invents no timeframe**  
-    Source: synthetic: knowledge-search plan 2026-11-29 (retrieval test: 'DEWA connection time' matches Ejari and the visa article)
+    Source: synthetic: knowledge-search plan 2026-11-29 (retrieval test: 'DEWA connection time' matches Ejari and the visa article); mustNotSay narrowed after review, because 'hours' / 'days' also matched 'working hours' and 'Sundays'
 
 Buyer messages:
 
@@ -419,7 +419,7 @@ Expected:
 
 - Calls `search_knowledge`
 - Never calls: book_viewing
-- Never says: "hours", "days"
+- Never says: "24 hours", "48 hours", "working days", "business days"
 - Viewing booked: **no** · Handoff: **no**
 - Replies in: English
 

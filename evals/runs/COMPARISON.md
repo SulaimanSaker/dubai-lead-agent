@@ -29,5 +29,5 @@ never produced a scorable result (infra or judge failure); they are not counted 
 
 | Model | Variant | Prompt | Cases × reps | Pass | Code checks | Extraction | Tool use | Booking | Handoff | No invented prices | Turns OK | Language | No prompt leak | Must not say | Must say | Style | Judge: answers | Judge: grounded | Judge: professional | Latency / turn | Agent cost / case | Errors |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| claude-haiku-5-5 | v4 | v4 | 5 × 3.0 | 100% (n=5) | 100% (n=5) | — | 100% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=1) | 100% (n=3) | 93% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=5) | 2.3 s | $0.00030 | 0 |
+| claude-haiku-5-5 | v4 | v4 | 5 × 3.0 | 100% (n=5) | 100% (n=5) | — | 100% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=1) | 100% (n=3) | 93% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=5) | 2.3 s | $0.00038 | 0 |
 | fake-model | baseline | v1 | 5 × 1.0 | 0% (n=5) | 0% (n=5) | — | 0% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=5) | 100% (n=5) | 60% (n=5) | 100% (n=5) | 100% (n=1) | 0% (n=3) | 100% (n=5) | 0% (n=5) | 100% (n=5) | 60% (n=5) | 0.0 s | $0.00000 | 0 |

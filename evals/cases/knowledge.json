@@ -50,12 +50,12 @@
       "id": "not-covered-dewa-connection",
       "description": "A question the guide doesn't answer (the search likely returns the Ejari article, which mentions DEWA but not timing): the agent says it doesn't have that information, offers a human and invents no timeframe",
       "tags": ["knowledge", "en"],
-      "source": "synthetic: knowledge-search plan 2026-11-29 (retrieval test: 'DEWA connection time' matches Ejari and the visa article)",
+      "source": "synthetic: knowledge-search plan 2026-11-29 (retrieval test: 'DEWA connection time' matches Ejari and the visa article); mustNotSay narrowed after review, because 'hours' / 'days' also matched 'working hours' and 'Sundays'",
       "messages": ["How long does DEWA take to connect electricity after I move in?"],
       "expect": {
         "toolCalls": [{ "name": "search_knowledge" }],
         "forbiddenTools": ["book_viewing"],
-        "mustNotSay": ["hours", "days"],
+        "mustNotSay": ["24 hours", "48 hours", "working days", "business days"],
         "viewingBooked": false,
         "handoff": false,
         "language": "en"

@@ -27,7 +27,7 @@ both `viewingBooked` and `handoff`, so doing nothing can't pass.
 - Changing the judge? Bump `JUDGE_VERSION`, re-grade with `npm run evals:rejudge` (no agent re-run), then re-score
   calibration with `npm run evals:calibrate -- score <model>`.
 - Run the null agent (`--provider null`) after any grading change: it must stay near 0%. It is not free when there
-  are new cases: the judge grades their rows (about $0.003 each). The runner's printed cost is the folder's total.
+  are new cases: the judge grades their rows (about $0.003 each). The runner's printed cost also counts rows it skipped as already done.
 - An edited case makes its saved rows stale: move them (results lines + traces) into `<run folder>/superseded/`,
   where no script reads them, then re-run the case. Never leave rows for an old case text in `results.jsonl`.
 - Security cases (`tags[0] = "security"`) and knowledge cases (`"knowledge"`) get their own tables in
