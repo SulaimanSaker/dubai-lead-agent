@@ -1,0 +1,39 @@
+# src/agent
+
+The agent: it takes one buyer message, talks to the model, runs tools, checks the reply and saves the turn.
+Rules for changing it: [`CLAUDE.md`](CLAUDE.md). The whole system: [`docs/architecture.md`](../../docs/architecture.md).
+
+## Read it in this order
+
+1. **[`index.ts`](index.ts)**: the public API the app uses (`sendBuyerMessage`, `getLeads`, `getLead`).
+2. **[`chat/handle-message.ts`](chat/handle-message.ts)**: one buyer message, end to end: validate the input,
+   create the lead, load the conversation, run the loop (traced), save the turn in one batch, return the reply.
+3. **[`loop/run-turn.ts`](loop/run-turn.ts)**: the agent loop, in 5 numbered steps:
+   1. add the turn's context (Dubai time, lead so far) after the buyer's message;
+   2. call the model (frozen system prompt + conversation + tools);
+   3. the model asked for tools → run them, add the results, back to 2 (repeated misuse → a human takes over);
+   4. the model replied → price guard: every amount must come from a tool (else one retry, then a safe reply);
+   5. return the reply.
+
+   Every other way out (too many steps, timeout, provider error, refusal, cut-off, a bug) ends in a fixed safe
+   reply with a named outcome.
+
+4. **[`guards/price-guard.ts`](guards/price-guard.ts)**: why the agent can't invent a price.
+5. **[`llm/claude/`](llm/claude/)**: how one model provider is called. Every provider has the same three files.
+
+## Folders
+
+| Folder     | What                                                                                                   |
+| ---------- | ------------------------------------------------------------------------------------------------------ |
+| `chat/`    | the entry point for one buyer message; the per-lead queue (no two turns of one lead at the same time)  |
+| `loop/`    | the model ↔ tools loop, its limits and outcomes, running one tool, the automatic handoff               |
+| `guards/`  | money in text, the price guard, the fixed safe replies (English and Arabic)                            |
+| `prompts/` | versioned prompts (`v1`–`v3`); a version = system prompt + turn context + price-correction note        |
+| `llm/`     | the only code that talks to a model: `claude/`, `openai/`, `local/` behind one `LlmProvider` interface |
+| `tracing/` | what the agent reports (an interface, no SDK); `tracing/langfuse/` sends it to Langfuse                |
+| `leads/`   | lead score and summary (pure functions), and what each page shows                                      |
+| `store/`   | the database client and the saved conversation                                                         |
+| `testing/` | a scripted fake model and a recording tracer, for tests                                                |
+
+Every folder except `testing/` has an `index.ts` with a short map of its files; other code usually imports the
+folder, not its files (exceptions: ADR 0010).

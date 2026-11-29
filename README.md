@@ -210,6 +210,7 @@ What this prototype doesn't do yet, and what I'd build next. Full plan: [From pr
 
 ## Docs
 
-- [Architecture](docs/architecture.md) · [Standards](docs/standards.md) · [Decisions (ADRs 0001–0009)](docs/decisions/README.md) · [Production plan](docs/production.md)
+- [Architecture](docs/architecture.md) · [Standards](docs/standards.md) · [Decisions (ADRs 0001–0010)](docs/decisions/README.md) · [Production plan](docs/production.md)
 - [Plans](docs/plans/README.md): one per feature, approved before any code was written, closed with real results
+- Code maps: [agent](src/agent/README.md) (start here) · [evals](evals/README.md)
 - Evals: [cases](evals/CASES.md) · [comparison](evals/runs/COMPARISON.md) · [rules](evals/CLAUDE.md)

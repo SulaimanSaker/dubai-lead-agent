@@ -38,15 +38,15 @@ the question, it says so and offers a human. It never guesses.
 - `src/tools/search-knowledge.ts` (new, via the `add-agent-tool` skill) + `src/tools/lib/bm25.ts`: returns the top
   matches above a score threshold, or `{ found: false, message }`.
 - `src/tools/index.ts`: register the tool. `src/agent/prompts/types.ts` + `v1–v3`: `tools` = today's 6.
-  `src/agent/loop.ts`, `evals/lib/judge.ts`: use the version's tools.
+  `src/agent/loop/run-turn.ts`, `evals/lib/judge/prompt.ts`: use the version's tools.
 - `src/agent/prompts/v4.ts` (via the `change-prompt` skill): v3 plus one rule. General questions about buying or
   renting in Dubai are answered only from search_knowledge, naming the source. If nothing is found, say you don't
   have that information and offer a human agent; hand off only if the buyer accepts. Legal, visa and mortgage
   _advice_ still goes to a human.
-- `evals/lib/cases.ts` + `grade.ts`: `expect.mustSay` (phrases a reply must contain, the opposite of `mustNotSay`),
+- `evals/lib/cases.ts` + `evals/lib/grade/checks/must-say.ts` (new check): `expect.mustSay` (phrases a reply must contain, the opposite of `mustNotSay`),
   so "the DLD fee is 4%" is checked in code, not only by the judge.
 - `evals/cases/knowledge.json` (new category, you approve it): 5 cases.
-- Docs: ADR 0010 (knowledge search + versioned tool list), README, production.md, plan results, build log 09.
+- Docs: ADR 0011 (knowledge search + versioned tool list), README, production.md, plan results.
 
 ## New eval cases (`knowledge.json`)
 
@@ -73,7 +73,7 @@ the question, it says so and offers a human. It never guesses.
 5. Prompt v4, `mustSay`, the 5 cases (you approve them), the null agent stays near 0%.
 6. Haiku 5.5 on v4: all 43 cases × 3, compared with v3. Keep v4 only if the knowledge cases pass and nothing else
    gets worse.
-7. ADR 0010, README, production.md, plan results, build log 09, architecture review.
+7. ADR 0011, README, production.md, plan results, architecture review.
 
 ## Tests
 

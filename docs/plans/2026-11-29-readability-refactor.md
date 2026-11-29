@@ -2,7 +2,7 @@
 
 **Goal:** make the agent, tracing, LLM and evals code easy to read and explain, by splitting big files into small
 ones with one job each. **No behaviour change.**
-**Status:** approved (2026-11-29)
+**Status:** done (2026-11-29)
 
 ## Rule
 
@@ -29,7 +29,7 @@ src/agent/
   index.ts               public API for the app (unchanged)
   chat/                  handle-message.ts, one-at-a-time.ts, input.ts
   loop/                  run-turn.ts (the loop only), types.ts, run-tool.ts, auto-handoff.ts,
-                         turn-context.ts, tool-defs.ts
+                         turn-context.ts, tool-defs.ts, usage.ts
   guards/                money.ts, price-guard.ts, safe-replies.ts
   tracing/               types.ts (what the agent knows), safe.ts, noop.ts,
                          langfuse/ (observer.ts, trace.ts, format.ts, setup.ts, config.ts)
@@ -42,11 +42,11 @@ src/agent/
 evals/
   README.md              case → run → code checks → judge → row → report
   commands/              npm entry points (run, compare, rejudge, calibrate, regrade-prices, cases-to-markdown)
-  lib/cases/             schema.ts
-  lib/run/               run-case.ts, run-suite.ts, results-file.ts, build-row.ts
+  lib/cases.ts           unchanged (the case schema)
+  lib/run/               run-case.ts, run-suite.ts, unscorable.ts, build-row.ts, results-file.ts, pool.ts
   lib/grade/             index.ts (gradeCase, PASS_CHECKS), checks/ (one file per check)
   lib/judge/             criteria.ts, prompt.ts, judge.ts, combine.ts
-  lib/results/           row.ts (one shared row type), summarize.ts, metrics.ts
+  lib/results/           row.ts (one shared row type), files.ts, summarize.ts, metrics.ts
   lib/                   trace.ts, variants.ts, paths.ts
   cases/ runs/ calibration/ report/   unchanged
 ```
@@ -82,3 +82,42 @@ After every step:
 - The system prompt and tool list must stay byte-identical (prompt cache, ADR 0006). Covered by the prompt and
   contract tests.
 - A real-model eval run after the refactor: decide at the end.
+
+## Result
+
+Done as planned, on branch `readability-refactor`. Every big file is now a folder of small files; the
+largest new file is `loop/run-turn.ts` (205 lines). Old → new paths: ADR 0010 (accepted).
+
+**Changes beyond the plan:**
+
+- A second import alias, `@evals/*` → `evals/*` (tsconfig + Vitest), because `evals/lib/` got subfolders and `../`
+  imports stay banned. ESLint now blocks `src/` from importing `@evals/` (ADR 0010).
+- `lib/cases/schema.ts` was not done: `evals/lib/cases.ts` stays as it is (small, one job).
+- Two test lines changed that aren't imports, because the test files moved: `openai.test.ts` fixtures
+  (`./fixtures` → `../fixtures`) and `run-suite.test.ts` (one more `".."` to the cases folder).
+- `evals:regrade-prices` now lists run folders through the shared `variantFolders()`: sorted (baseline, v1, v2, …,
+  v10) instead of directory order, and 0 rows instead of a crash when `evals/runs/` doesn't exist. Rows read and
+  counts are unchanged.
+- **One behaviour fix, in its own commit:** `METRICS` lacked `prompt_leak` and `must_not_say`, so the
+  `npm run evals` summary and the HTML reports didn't show them (they count toward `pass` since 2026-11-29). Added
+  to `METRICS` and the four `_state.json` files, with a test that fails if a grade is missing from `METRICS`
+  again (checked: it fails on the old list). The four `report.html` files were rebuilt; they were stale too
+  (built for 31–33 cases, now 38; Gemma ran 31).
+
+**Checks (real numbers):**
+
+- `npm run check` after every step: 32 test files, 350 tests (352 with the `METRICS` test). `npm run build` green.
+- `npm run evals:regrade-prices`: 504 saved rows, 0 would change.
+- Null agent through the old runner (last commit, in a worktree) and the new one, 38 cases, no judge: identical
+  rows (apart from timing) in the same field order, byte-identical traces, code-only pass 28.9% both.
+- `npm run evals -- --provider null --prompt v1`: same output before and after the move to `evals/commands/`;
+  headline pass 0%.
+- `evals:compare` and `evals:cases` rewrote `COMPARISON.md` and `CASES.md` byte-identically; `evals:rejudge` skipped
+  all rows (all on judge v3, $0); `evals:calibrate -- score` gave the same output (29/30).
+- The built app: `/`, `/chat`, `/leads`, one lead's page → 200; `POST /api/chat` with an empty message → 400.
+  `npm run agent:try` was not run (it calls a real model).
+- `architecture-reviewer`: no behaviour change found (every moved file compared block by block with its old
+  version), no boundary breach, no weakened check. Its two doc findings are fixed (this ADR's path table; "usually
+  imports the folder").
+- Not run: a real-model eval after the refactor (left for later; the checks above cover the code paths without
+  model calls).

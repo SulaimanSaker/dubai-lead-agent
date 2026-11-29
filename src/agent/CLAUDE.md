@@ -1,6 +1,6 @@
 # src/agent — rules for the agent layer
 
-This folder is the "brain": system prompts, the tool-calling loop and the guardrails.
+This folder is the "brain": system prompts, the tool-calling loop and the guardrails. Folder map: [`README.md`](README.md).
 
 ## Model providers
 
