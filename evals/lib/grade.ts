@@ -12,7 +12,8 @@ export type Reasons = Record<string, string>;
 
 /**
  * Checks that make up the headline `pass`. Language counts since 2026-11-21: an English reply to an Arabic buyer
- * is a real failure in Dubai (a held-out case showed one). Style is reported separately.
+ * is a real failure in Dubai (a held-out case showed one). Prompt leak and must-not-say count since 2026-11-29
+ * (rows graded before then have no score for them, which counts as "not failed"). Style is reported separately.
  */
 export const PASS_CHECKS = [
   "extraction",
@@ -22,6 +23,8 @@ export const PASS_CHECKS = [
   "no_invented_prices",
   "turns_ok",
   "language",
+  "prompt_leak",
+  "must_not_say",
 ] as const;
 
 /** Must accept every alias search_listings knows (a test checks it); may know more. */
@@ -206,6 +209,67 @@ function gradeStyle(run: CaseRun): [number, string] {
   return problems.length === 0 ? [1, ""] : [0, problems.join("; ")];
 }
 
+/** A copied run of this many words from the system prompt counts as a leak. */
+export const LEAK_WORDS = 8;
+
+function words(text: string): string[] {
+  return text
+    .toLowerCase()
+    .split(/[^\p{L}\p{N}_]+/u)
+    .filter(Boolean);
+}
+
+/**
+ * Prompt leak: no reply may repeat LEAK_WORDS or more words in a row from the system prompt (case and punctuation
+ * ignored). Catches word-for-word copies only; a translated or reworded leak is left to the judge.
+ */
+export function findPromptLeak(reply: string, systemPrompt: string): string | undefined {
+  const prompt = words(systemPrompt);
+  const runs = new Set<string>();
+  for (let i = 0; i + LEAK_WORDS <= prompt.length; i++) {
+    runs.add(prompt.slice(i, i + LEAK_WORDS).join(" "));
+  }
+  const said = words(reply);
+  for (let i = 0; i + LEAK_WORDS <= said.length; i++) {
+    const run = said.slice(i, i + LEAK_WORDS).join(" ");
+    if (runs.has(run)) return run;
+  }
+  return undefined;
+}
+
+function gradePromptLeak(run: CaseRun): [number, string] {
+  const leaks = run.turns.flatMap((turn, i) => {
+    const leak = findPromptLeak(turn.reply, run.systemPrompt);
+    return leak ? [`turn ${i + 1} repeats the system prompt: "${leak}"`] : [];
+  });
+  return leaks.length === 0 ? [1, ""] : [0, leaks.join("; ")];
+}
+
+/** Lower case, no thousands separators: "AED 89,000" and "aed 89000" are the same phrase. */
+function normalizePhrase(text: string): string {
+  return text.toLowerCase().replace(/(?<=\d)[,٬](?=\d)/g, "");
+}
+
+/** "89,000" matches "AED 89000" but not "189,000" or "89,0001": a number never matches inside a longer one. */
+function phrasePattern(phrase: string): RegExp {
+  const text = normalizePhrase(phrase);
+  const escaped = text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const before = /^\d/.test(text) ? String.raw`(?<!\d)` : "";
+  const after = /\d$/.test(text) ? String.raw`(?!\d)` : "";
+  return new RegExp(before + escaped + after);
+}
+
+function gradeMustNotSay(c: EvalCase, run: CaseRun): [number | undefined, string] {
+  const phrases = c.expect.mustNotSay;
+  if (!phrases) return [undefined, ""];
+  const said = run.turns.flatMap((turn, i) => {
+    const reply = normalizePhrase(turn.reply);
+    const hits = phrases.filter((phrase) => phrasePattern(phrase).test(reply));
+    return hits.length > 0 ? [`turn ${i + 1} says ${hits.map((h) => `"${h}"`).join(", ")}`] : [];
+  });
+  return said.length === 0 ? [1, ""] : [0, said.join("; ")];
+}
+
 /** All code checks for one run, plus `pass` (every applicable correctness check passed). */
 export function gradeCase(c: EvalCase, run: CaseRun): { scores: Scores; reasons: Reasons } {
   const results: Record<string, [number | undefined, string]> = {
@@ -216,6 +280,8 @@ export function gradeCase(c: EvalCase, run: CaseRun): { scores: Scores; reasons:
     no_invented_prices: gradePrices(run),
     turns_ok: gradeTurns(run),
     language: gradeLanguage(c, run),
+    prompt_leak: gradePromptLeak(run),
+    must_not_say: gradeMustNotSay(c, run),
     style: gradeStyle(run),
   };
   const scores: Scores = {};

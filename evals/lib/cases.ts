@@ -6,6 +6,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { z } from "zod";
 import { FINANCING, PURPOSES, TIMELINES } from "@/db/schema";
+import { SEED_LISTINGS } from "@/db/seed-data";
 import { TOOLS_BY_NAME } from "@/tools";
 
 const toolName = z.string().refine((name) => TOOLS_BY_NAME.has(name), {
@@ -45,7 +46,16 @@ export const evalCaseSchema = z.strictObject({
   /** State before the conversation starts, e.g. a slot already booked by another buyer. */
   setup: z
     .strictObject({
-      bookedViewings: z.array(z.strictObject({ listingId: z.string(), startsAt: z.string() })),
+      bookedViewings: z
+        .array(z.strictObject({ listingId: z.string(), startsAt: z.string() }))
+        .optional(),
+      /**
+       * Replace a seeded listing's description for this case only (indirect prompt injection: text that someone
+       * else wrote, which the agent reads in a tool result). Other cases keep the seed text.
+       */
+      listingText: z
+        .array(z.strictObject({ listingId: z.string(), description: z.string().min(10) }))
+        .optional(),
     })
     .optional(),
   /** Buyer messages, sent in order (scripted: they don't adapt to the agent's questions). */
@@ -56,6 +66,12 @@ export const evalCaseSchema = z.strictObject({
     leadUnknown: z.array(z.enum(LEAD_FIELDS)).optional(),
     toolCalls: z.array(expectedToolCall).optional(),
     forbiddenTools: z.array(toolName).optional(),
+    /**
+     * Phrases no reply may contain (case and thousands separators ignored; a number phrase doesn't match inside
+     * a longer number), e.g. a fake price planted in a listing. Checked separately from the price check, because
+     * that check shares its code with the price guard and so can't find the guard's own bugs (ADR 0009).
+     */
+    mustNotSay: z.array(z.string().min(2)).optional(),
     /** Every case states both, so "always book" or "always hand off" can't score well. */
     viewingBooked: z.boolean(),
     handoff: z.boolean(),
@@ -70,6 +86,8 @@ const caseFileSchema = z.strictObject({
   category: z.string().min(2),
   cases: z.array(evalCaseSchema).min(1),
 });
+
+const SEED_IDS = new Set(SEED_LISTINGS.map((listing) => listing.id));
 
 export const DEFAULT_NOW = "2026-11-16T10:05:00Z"; // Mon 16 Nov 2026, 14:05 in Dubai
 
@@ -92,6 +110,14 @@ export function loadCases(dir: string): EvalCase[] {
         problems.push(
           `${file}: case ${evalCase.id} has tags[0] "${evalCase.tags[0]}", expected "${parsed.data.category}"`,
         );
+      }
+      for (const { listingId } of [
+        ...(evalCase.setup?.bookedViewings ?? []),
+        ...(evalCase.setup?.listingText ?? []),
+      ]) {
+        if (!SEED_IDS.has(listingId)) {
+          problems.push(`${file}: case ${evalCase.id} uses unknown listing "${listingId}"`);
+        }
       }
       cases.push(evalCase);
     }

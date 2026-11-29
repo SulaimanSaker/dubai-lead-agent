@@ -62,8 +62,10 @@ Buyer message
 | `internal_error` | a bug or database error in our own code (logged; the messages so far are kept)    |
 
 - Bad tool input, bad JSON, unknown tools and crashing tools become error results the model can read and fix.
-- **Prices come only from tool results.** The buyer's own budget is allowed once `update_lead` has saved it
-  (its result contains it); a number only the buyer said is not trusted.
+- **Prices come only from tool results**, and only from number fields named `…Aed` (`priceAed`, `budgetAed`), never
+  from text inside a result such as a listing's description ([ADR 0009](decisions/0009-untrusted-tool-text.md):
+  indirect prompt injection). The buyer's own budget is allowed once `update_lead` has saved it (its result
+  contains it); a number only the buyer said is not trusted.
 - A saved conversation stays replayable: no two assistant turns in a row, no unanswered tool calls, and a draft
   that failed the price guard is never stored.
 - Bugs in our own code are logged loudly and end as `internal_error` instead of throwing: a booking made by a tool
@@ -182,7 +184,7 @@ field has a description (the model only sees names and descriptions).
     `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY`.
   - Cost is computed in code (`src/agent/llm/pricing.ts`, dated price table) and is the same in Langfuse, the
     saved turn meta and the agent view. Each turn also stores its trace id.
-- **Evals** ([ADR 0007](decisions/0007-evals-and-judge.md)): 31 golden conversations in `evals/cases/`, run through
+- **Evals** ([ADR 0007](decisions/0007-evals-and-judge.md)): 38 golden conversations (5 of them prompt-injection cases) in `evals/cases/`, run through
   the real `handleBuyerMessage` in a fresh database. Code checks on the end state + a Claude Sonnet 5.5 judge;
   headline `pass` needs both. Run per model and compared (`evals/runs/COMPARISON.md`). See `evals/CLAUDE.md`.
 

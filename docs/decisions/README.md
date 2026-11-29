@@ -13,3 +13,4 @@ New ADRs: use the `write-adr` skill. Never edit an accepted ADR's decision — w
 | 0006 | [Frozen system prompt; changing context as messages](0006-frozen-system-prompt.md)                 | accepted |
 | 0007 | [Evals: code checks first, a different model as judge, versioned grading](0007-evals-and-judge.md) | accepted |
 | 0008 | [OpenAI (GPT-6 Luna) as a third provider, on the Responses API](0008-openai-provider.md)           | accepted |
+| 0009 | [Prices come from structured fields, never from tool text](0009-untrusted-tool-text.md)            | proposed |

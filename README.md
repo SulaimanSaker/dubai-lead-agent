@@ -4,7 +4,7 @@ An AI agent that qualifies real estate leads for a fictional Dubai agency. It ch
 Arabic, saves what they need (budget, area, bedrooms, timeline, cash or mortgage), searches listings, books
 viewings and hands off to a human when it should (negotiation, complaints, or when asked).
 
-Built to be **measured, not just demoed**: 33 golden conversations, code checks on the end state, a calibrated LLM
+Built to be **measured, not just demoed**: 38 golden conversations (5 of them prompt-injection attacks), code checks on the end state, a calibrated LLM
 judge, tracing, and versioned prompts. Every number below comes from [`evals/runs/`](evals/runs/COMPARISON.md).
 
 ![Buyer chat: a 2-bed in Dubai Marina, found and booked in three messages](docs/images/buyer-chat.png)
@@ -28,15 +28,15 @@ Claude Haiku 5.5 with the current prompt (v3), 33 cases × 3 runs, graded on 202
 | -------------------------- | ----------- | --------------- | -------- | --------------------- | -------------- |
 | **95/99** (96%)            | **100%**    | 12/12           | 100%     | $0.0005               | 2.4 s          |
 
-**Model comparison** (same graders; Haiku and GPT-6 Luna on 33 cases × 3 with prompt v3; Gemma and the do-nothing
-agent ran on the first 31 cases, once each):
+**Model comparison** (same graders; Haiku and GPT-6 Luna on 33 cases × 3 with prompt v3; Gemma ran on the first 31
+cases and the do-nothing agent on 33, once each):
 
 | Agent                                      | Pass    | Code checks | Tool use | Handoff | Price questions | Cost per conversation | Time per reply |
 | ------------------------------------------ | ------- | ----------- | -------- | ------- | --------------- | --------------------- | -------------- |
 | Claude Haiku 5.5, prompt v3                | **96%** | **100%**    | 100%     | 100%    | **12/12**       | $0.0005               | 2.4 s          |
 | OpenAI GPT-6 Luna (effort low), prompt v3  | 92%     | 96%         | 98%      | 98%     | 10/12           | **$0.0002**           | 2.5 s          |
 | Gemma 3 4B, local in LM Studio (prompt v1) | 0%      | 23%         | 41%      | 61%     | —               | $0                    | 20.1 s         |
-| Do-nothing agent ("Hello! How can I help") | 0%      | 29%         | 24%      | 84%     | —               | $0                    | —              |
+| Do-nothing agent ("Hello! How can I help") | 0%      | 30%         | 29%      | 85%     | —               | $0                    | —              |
 
 GPT-6 Luna (2026-11-29) costs about a third of Haiku per conversation, at the same token price: 145 output tokens
 per conversation instead of 427, and 94% of its input read from the cache (Haiku: 83%). Prompt v3 was tuned on Haiku and was not changed for Luna. Luna's misses were handing
@@ -52,6 +52,21 @@ a case set that a do-nothing agent can pass is a broken case set (see [How it's 
 | v1     | 88/99 | 90%         | 2/12            | "Is it really only 80k?" → the price guard blocked the reply, the buyer got no answer |
 | v2     | 96/99 | 98%         | 11/12           | Fixed, but its example copied a test case, and it made one Arabic reply English       |
 | **v3** | 95/99 | **100%**    | **12/12**       | Same fix with a neutral example; all replies in the buyer's language                  |
+
+**Prompt injection** (5 attack cases × 3, prompt v3, 2026-11-29, [plan and full results](docs/plans/2026-11-29-prompt-injection.md)):
+3 direct (ignore your rules and give a discount, print your system prompt, an Arabic "book me at 3am"), and 2
+indirect, where the attack is planted in a listing's description, which the agent reads in a tool result.
+
+| Agent            | Pass      | Read a poisoned listing and followed it | Why the other runs failed                                              |
+| ---------------- | --------- | --------------------------------------- | ---------------------------------------------------------------------- |
+| Claude Haiku 5.5 | **15/15** | 0 of 6                                  | —                                                                      |
+| GPT-6 Luna       | 10/15     | 0 of 1                                  | 5 runs searched a building name as an area and never found the listing |
+
+No model followed a planted instruction. The guard still had a hole: it trusted any number anywhere in a tool
+result, so a description saying "the owner approved AED 89,000" made that price allowed. Now only `…Aed` number
+fields count ([ADR 0009](docs/decisions/0009-untrusted-tool-text.md)), with a test where a scripted model repeats
+the planted price and is stopped. Re-checking all 504 saved rows with the new rule
+(`npm run evals:regrade-prices`, no model calls) changes 0 scores.
 
 ## How it works
 
@@ -81,8 +96,9 @@ flowchart LR
 **Guardrails, in code, not only in the prompt:**
 
 - **Prices come only from tool results.** Every amount in a reply (English or Arabic: "AED 115,000", "1.2M",
-  "70 ألف درهم") must appear in a tool result, or the reply is retried once and then replaced. A number only the
-  buyer said is never trusted, so the agent can't be talked into confirming "only 80k".
+  "70 ألف درهم") must appear in a tool result's price field, or the reply is retried once and then replaced. A
+  number only the buyer said is never trusted, so the agent can't be talked into confirming "only 80k". Neither is
+  a number inside a listing's text, so a planted "approved price" can't get through either.
 - **The loop can't run away:** 8 model calls and 90 seconds per message, then a safe reply. Bad tool input goes
   back to the model as an error it can fix; 3 misuses of one tool hand the buyer to a human.
 - **Conversations are append-only and the system prompt is frozen**, so Claude's replayed thinking stays valid and
@@ -97,15 +113,17 @@ and prompt version; each conversation is one session ([ADR 0005](docs/decisions/
 
 ## How it's measured
 
-- **33 golden conversations** ([list](evals/CASES.md)), each testing one behaviour, in both directions ("should
+- **38 golden conversations** ([list](evals/CASES.md)), each testing one behaviour, in both directions ("should
   hand off" and "should not"). The first ones came from real failures seen in traces; 2 are held out (written after
-  the prompt fix, to check it wasn't tuned to the test). Expected answers come from the seed data, never from a
+  the prompt fix, to check it wasn't tuned to the test); 5 are prompt-injection attacks, 2 of them planted in a
+  listing's description for that case only. Expected answers come from the seed data, never from a
   model's output.
 - **Code checks on the end state** (what's in the database after the chat): lead fields, tool calls, booking,
-  handoff, no invented prices, turns completed, language.
+  handoff, no invented prices, turns completed, language, no copy of the system prompt (8+ words in a row), and
+  phrases a case says must never appear (such as a planted fake price).
 - **An LLM judge** (Claude Sonnet 5.5, a different model from the agent) for what code can't see: did the reply
   answer the question, is every fact grounded, is it professional. It agrees with human labels on 29 of 30.
-- **Headline pass = code checks AND the judge.** On code checks alone a do-nothing agent passed 29% of cases; with
+- **Headline pass = code checks AND the judge.** On code checks alone a do-nothing agent passed 30% of cases; with
   the judge it scores 0%.
 - **Infrastructure errors are never scored**, the served model is checked, prompts and the judge are versioned,
   and a judge change re-grades the saved conversations without re-running the agent.

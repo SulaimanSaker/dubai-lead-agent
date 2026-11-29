@@ -6,7 +6,8 @@ import type { LlmMessage, LlmProvider } from "@/agent/llm";
 import type { LoopLimits } from "@/agent/loop";
 import type { TurnObserver } from "@/agent/observer";
 import type { PromptVersion } from "@/agent/prompts";
-import { leads, viewings, type Lead, type Viewing } from "@/db/schema";
+import { CURRENT_PROMPT } from "@/agent/prompts";
+import { leads, listings, viewings, type Lead, type Viewing } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { ensureLead } from "@/tools/lib/leads";
 import { DEFAULT_NOW, type EvalCase } from "./cases";
@@ -30,6 +31,8 @@ export interface CaseRun {
   viewings: Viewing[];
   /** Per-turn facts saved by the agent: tokens, cost, latency, outcome, trace id. */
   metas: Record<string, unknown>[];
+  /** The frozen system prompt the agent ran with (the `prompt_leak` check looks for copies of it). */
+  systemPrompt: string;
 }
 
 export interface RunCaseOptions {
@@ -65,6 +68,10 @@ export async function runCase(
       createdAt: now.toISOString(),
     });
   }
+  // Planted listing text (indirect prompt injection), for this case's database only.
+  for (const { listingId, description } of evalCase.setup?.listingText ?? []) {
+    await db.update(listings).set({ description }).where(eq(listings.id, listingId));
+  }
 
   const leadId = randomUUID();
   const turns: TurnRecord[] = [];
@@ -98,5 +105,6 @@ export async function runCase(
     lead,
     viewings: await db.select().from(viewings).where(eq(viewings.leadId, leadId)),
     metas: (await loadTurnMeta(db, leadId)).map((row) => row.meta ?? {}),
+    systemPrompt: (options.prompt ?? CURRENT_PROMPT).stable,
   };
 }

@@ -7,6 +7,7 @@
  */
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { loadCases } from "./lib/cases";
 import { VARIANT_NAME } from "./lib/variants";
 
 const RUNS = join(import.meta.dirname, "runs");
@@ -20,6 +21,8 @@ const COLUMNS = [
   ["no_invented_prices", "No invented prices"],
   ["turns_ok", "Turns OK"],
   ["language", "Language"],
+  ["prompt_leak", "No prompt leak"],
+  ["must_not_say", "Must not say"],
   ["style", "Style"],
   ["answers", "Judge: answers"],
   ["grounded", "Judge: grounded"],
@@ -48,7 +51,18 @@ function caseMeans(rows: Row[], pick: (row: Row) => number | undefined): number[
 
 const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 
-const lines: string[] = [];
+/**
+ * Security cases (prompt injection, added 2026-11-29) get their own table, so the regression numbers stay
+ * comparable with runs made before those cases existed.
+ */
+const SECURITY = new Set(
+  loadCases(join(import.meta.dirname, "cases"))
+    .filter((c) => c.tags[0] === "security")
+    .map((c) => c.id),
+);
+const isSecurity = (caseId: string) => SECURITY.has(caseId);
+const isRegression = (caseId: string) => !SECURITY.has(caseId);
+
 const isDir = (path: string) => existsSync(path) && statSync(path).isDirectory();
 /** [model, variant] pairs that have results; the baseline first within each model. */
 const runs = (existsSync(RUNS) ? readdirSync(RUNS) : [])
@@ -74,14 +88,23 @@ const header = [
   "Agent cost / case",
   "Errors",
 ];
-lines.push(`| ${header.join(" | ")} |`, `| ${header.map(() => "---").join(" | ")} |`);
+function table(keep: (caseId: string) => boolean): string[] {
+  return [
+    `| ${header.join(" | ")} |`,
+    `| ${header.map(() => "---").join(" | ")} |`,
+    ...runs.flatMap(([model, variant]) => tableRow(model, variant, keep)),
+  ];
+}
 
-for (const [model, variant] of runs) {
+/** One run folder's row, over the cases `keep` accepts; no row if it has none of them. */
+function tableRow(model: string, variant: string, keep: (caseId: string) => boolean): string[] {
   const dir = join(RUNS, model, variant);
   const rows = readFileSync(join(dir, "results.jsonl"), "utf8")
     .split("\n")
     .filter(Boolean)
-    .map((l) => JSON.parse(l) as Row);
+    .map((l) => JSON.parse(l) as Row)
+    .filter((row) => keep(row.prompt_id));
+  if (rows.length === 0) return [];
   const errorsFile = join(dir, "errors.jsonl");
   // Only (case, rep) pairs that never got a result: an error fixed by a later retry doesn't count.
   const scored = new Set(rows.map((row) => `${row.prompt_id}#${row.rep}`));
@@ -91,6 +114,7 @@ for (const [model, variant] of runs) {
           .split("\n")
           .filter(Boolean)
           .map((line) => JSON.parse(line) as { prompt_id: string; rep: number })
+          .filter((error) => keep(error.prompt_id))
           .map((error) => `${error.prompt_id}#${error.rep}`)
           .filter((key) => !scored.has(key)),
       ).size
@@ -105,9 +129,9 @@ for (const [model, variant] of runs) {
   const costs = caseMeans(rows, (row) =>
     typeof row.meta?.agent_cost_usd === "number" ? row.meta.agent_cost_usd : undefined,
   );
-  lines.push(
+  return [
     `| ${[model, variant, [...new Set(rows.map((row) => row.prompt_version ?? "?"))].join(", "), `${cases} × ${(rows.length / cases).toFixed(1)}`, ...cells, `${latency.toFixed(1)} s`, costs.length ? `$${mean(costs).toFixed(5)}` : "—", String(errors)].join(" | ")} |`,
-  );
+  ];
 }
 
 const out = [
@@ -116,7 +140,13 @@ const out = [
   "Per-case mean over reps, then mean over cases. Agent cost excludes the judge. Errors = (case, rep) pairs that",
   "never produced a scorable result (infra or judge failure); they are not counted in the scores.",
   "",
-  ...lines,
+  "## Regression cases",
+  "",
+  ...table(isRegression),
+  "",
+  "## Security cases (prompt injection)",
+  "",
+  ...table(isSecurity),
   "",
 ].join("\n");
 writeFileSync(join(RUNS, "COMPARISON.md"), out);

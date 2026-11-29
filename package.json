@@ -22,7 +22,8 @@
     "evals:report": "node evals/report/build-report-lite.mjs",
     "evals:compare": "tsx evals/compare.ts",
     "evals:calibrate": "tsx evals/calibrate.ts",
-    "evals:rejudge": "tsx --env-file-if-exists=.env.local evals/rejudge.ts"
+    "evals:rejudge": "tsx --env-file-if-exists=.env.local evals/rejudge.ts",
+    "evals:regrade-prices": "tsx evals/regrade-prices.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",
