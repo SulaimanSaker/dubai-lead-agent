@@ -1,0 +1,38 @@
+[
+  {
+    "role": "system",
+    "content": "Prompt v4 (src/agent/prompts/v4.ts). Case: General renting question: the agent explains Ejari from the guide and gives its cost (AED 177.75 online); the price guard must allow an amount that comes from the guide"
+  },
+  {
+    "role": "user",
+    "content": "What's Ejari, and how much does it cost to register?"
+  },
+  {
+    "role": "context",
+    "content": "Current time in Dubai: Mon 16 Nov 2026, 14:05 (UTC+4).\nLead status: new.\nSaved so far: nothing yet.\nStill unknown: purpose, areas, beds, budgetAed, timeline, financing."
+  },
+  {
+    "role": "tool_call",
+    "name": "search_knowledge",
+    "content": "{\n  \"query\": \"Ejari registration cost\"\n}"
+  },
+  {
+    "role": "tool_call",
+    "name": "search_knowledge",
+    "content": "{\n  \"query\": \"what is Ejari\"\n}"
+  },
+  {
+    "role": "tool_result",
+    "name": "search_knowledge",
+    "content": "{\"ok\":true,\"found\":true,\"note\":\"General information from the agency's guide, not legal or financial advice.\",\"articles\":[{\"id\":\"ejari\",\"title\":\"Ejari: registering your tenancy contract\",\"text\":\"Ejari is the Dubai Land Department's system for registering tenancy contracts. Every rental contract in Dubai must be registered in Ejari, and DEWA needs a registered Ejari before it connects electricity and water. Registration costs AED 177.75 online (Dubai REST app or the DLD website), or AED 220 at a Real Estate Services Trustee centre. The tenant usually pays, unless the contract says otherwise. Ejari is renewed every year with the contract.\",\"amountsAed\":[177.75,220],\"sources\":[{\"name\":\"Dubai Land Department: Register / Renew Tenancy Contract\",\"url\":\"https://dubailand.gov.ae/en/eservices/registration-and-renewal-of-lease-application/\"}],\"checkedOn\":\"2026-11-29\"}]}"
+  },
+  {
+    "role": "tool_result",
+    "name": "search_knowledge",
+    "content": "{\"ok\":true,\"found\":true,\"note\":\"General information from the agency's guide, not legal or financial advice.\",\"articles\":[{\"id\":\"ejari\",\"title\":\"Ejari: registering your tenancy contract\",\"text\":\"Ejari is the Dubai Land Department's system for registering tenancy contracts. Every rental contract in Dubai must be registered in Ejari, and DEWA needs a registered Ejari before it connects electricity and water. Registration costs AED 177.75 online (Dubai REST app or the DLD website), or AED 220 at a Real Estate Services Trustee centre. The tenant usually pays, unless the contract says otherwise. Ejari is renewed every year with the contract.\",\"amountsAed\":[177.75,220],\"sources\":[{\"name\":\"Dubai Land Department: Register / Renew Tenancy Contract\",\"url\":\"https://dubailand.gov.ae/en/eservices/registration-and-renewal-of-lease-application/\"}],\"checkedOn\":\"2026-11-29\"}]}"
+  },
+  {
+    "role": "assistant",
+    "content": "Ejari is the Dubai Land Department's system for registering tenancy contracts. Every rental contract in Dubai must be registered, and DEWA needs it before connecting electricity and water.\n\nCost, according to the Dubai Land Department:\n- AED 177.75 online (Dubai REST app or DLD website)\n- AED 220 at a Real Estate Services Trustee centre\n\nThe tenant usually pays, unless the contract says otherwise.\n\nAre you looking to rent a home? I can search listings for you."
+  }
+]

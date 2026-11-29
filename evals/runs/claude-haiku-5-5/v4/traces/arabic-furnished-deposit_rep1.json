@@ -1,0 +1,28 @@
+[
+  {
+    "role": "system",
+    "content": "Prompt v4 (src/agent/prompts/v4.ts). Case: General renting question in Arabic: the agent searches the guide and gives the usual deposit for a furnished home (10% of the annual rent), in Arabic"
+  },
+  {
+    "role": "user",
+    "content": "كم مبلغ التأمين لشقة مفروشة للإيجار؟"
+  },
+  {
+    "role": "context",
+    "content": "Current time in Dubai: Mon 16 Nov 2026, 14:05 (UTC+4).\nLead status: new.\nSaved so far: nothing yet.\nStill unknown: purpose, areas, beds, budgetAed, timeline, financing."
+  },
+  {
+    "role": "tool_call",
+    "name": "search_knowledge",
+    "content": "{\n  \"query\": \"security deposit rental furnished apartment\"\n}"
+  },
+  {
+    "role": "tool_result",
+    "name": "search_knowledge",
+    "content": "{\"ok\":true,\"found\":true,\"note\":\"General information from the agency's guide, not legal or financial advice.\",\"articles\":[{\"id\":\"rental-security-deposit\",\"title\":\"Security deposit when you rent\",\"text\":\"Most landlords in Dubai ask for a refundable security deposit of 5% of the annual rent for an unfurnished home and 10% for a furnished one. This is market practice; the tenancy contract sets the actual amount. You get the deposit back when you move out, if the home is returned in the same condition (normal wear and tear excepted) and all bills are paid. Disagreements about a deposit go to the Rental Disputes Centre.\",\"amountsAed\":[],\"sources\":[{\"name\":\"Gulf News: Renting a home in Dubai, how much is the security deposit?\",\"url\":\"https://gulfnews.com/living-in-uae/housing/renting-a-home-in-dubai-how-much-is-the-security-deposit-1.1716906865349\"}],\"checkedOn\":\"2026-11-29\"}]}"
+  },
+  {
+    "role": "assistant",
+    "content": "وفقاً للدليل الذي لدينا (المصدر: Gulf News)، عادةً يكون مبلغ التأمين القابل للاسترداد للشقة المفروشة **10% من قيمة الإيجار السنوي**، بينما للشقة غير المفروشة 5%. المبلغ الفعلي يحدده عقد الإيجار.\n\nهل تبحث عن شقة مفروشة للإيجار؟ أخبرني بالمنطقة وعدد الغرف وميزانيتك السنوية لأبحث لك عن الخيارات المناسبة."
+  }
+]

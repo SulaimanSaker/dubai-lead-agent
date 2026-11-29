@@ -1,0 +1,18 @@
+[
+  {
+    "role": "system",
+    "content": "Prompt v1 (src/agent/prompts/v1.ts). Case: General buying question: the agent searches the guide and gives the DLD transfer fee as 4% of the price, without working out an amount"
+  },
+  {
+    "role": "user",
+    "content": "What do I pay the Land Department when I buy an apartment?"
+  },
+  {
+    "role": "context",
+    "content": "Current time in Dubai: Mon 16 Nov 2026, 14:05 (UTC+4).\nLead status: new.\nSaved so far: nothing yet.\nStill unknown: purpose, areas, beds, budgetAed, timeline, financing."
+  },
+  {
+    "role": "assistant",
+    "content": "Hello! How can I help you today?"
+  }
+]

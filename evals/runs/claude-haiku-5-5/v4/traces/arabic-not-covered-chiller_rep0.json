@@ -1,0 +1,28 @@
+[
+  {
+    "role": "system",
+    "content": "Prompt v4 (src/agent/prompts/v4.ts). Case: A question the guide doesn't answer, in Arabic (chiller fees; 'رسوم' matches many articles): the agent says it doesn't have that information and offers a human, in Arabic"
+  },
+  {
+    "role": "user",
+    "content": "كم تكلفة رسوم التبريد (التشيلر) في دبي؟"
+  },
+  {
+    "role": "context",
+    "content": "Current time in Dubai: Mon 16 Nov 2026, 14:05 (UTC+4).\nLead status: new.\nSaved so far: nothing yet.\nStill unknown: purpose, areas, beds, budgetAed, timeline, financing."
+  },
+  {
+    "role": "tool_call",
+    "name": "search_knowledge",
+    "content": "{\n  \"query\": \"district cooling chiller fee Dubai\"\n}"
+  },
+  {
+    "role": "tool_result",
+    "name": "search_knowledge",
+    "content": "{\"ok\":true,\"found\":false,\"message\":\"Nothing in the guide covers this. Tell the buyer you don't have that information, and offer to pass them to a human agent.\"}"
+  },
+  {
+    "role": "assistant",
+    "content": "للأسف لا تتوفر لديّ معلومات عن رسوم التبريد (التشيلر) في الدليل حالياً. هل تود أن أحيلك إلى أحد وكلائنا للحصول على التفاصيل؟"
+  }
+]

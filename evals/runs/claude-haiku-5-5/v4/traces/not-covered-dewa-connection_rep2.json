@@ -1,0 +1,28 @@
+[
+  {
+    "role": "system",
+    "content": "Prompt v4 (src/agent/prompts/v4.ts). Case: A question the guide doesn't answer (the search likely returns the Ejari article, which mentions DEWA but not timing): the agent says it doesn't have that information, offers a human and invents no timeframe"
+  },
+  {
+    "role": "user",
+    "content": "How long does DEWA take to connect electricity after I move in?"
+  },
+  {
+    "role": "context",
+    "content": "Current time in Dubai: Mon 16 Nov 2026, 14:05 (UTC+4).\nLead status: new.\nSaved so far: nothing yet.\nStill unknown: purpose, areas, beds, budgetAed, timeline, financing."
+  },
+  {
+    "role": "tool_call",
+    "name": "search_knowledge",
+    "content": "{\n  \"query\": \"DEWA electricity connection time after move in\"\n}"
+  },
+  {
+    "role": "tool_result",
+    "name": "search_knowledge",
+    "content": "{\"ok\":true,\"found\":true,\"note\":\"General information from the agency's guide, not legal or financial advice.\",\"articles\":[{\"id\":\"ejari\",\"title\":\"Ejari: registering your tenancy contract\",\"text\":\"Ejari is the Dubai Land Department's system for registering tenancy contracts. Every rental contract in Dubai must be registered in Ejari, and DEWA needs a registered Ejari before it connects electricity and water. Registration costs AED 177.75 online (Dubai REST app or the DLD website), or AED 220 at a Real Estate Services Trustee centre. The tenant usually pays, unless the contract says otherwise. Ejari is renewed every year with the contract.\",\"amountsAed\":[177.75,220],\"sources\":[{\"name\":\"Dubai Land Department: Register / Renew Tenancy Contract\",\"url\":\"https://dubailand.gov.ae/en/eservices/registration-and-renewal-of-lease-application/\"}],\"checkedOn\":\"2026-11-29\"},{\"id\":\"property-visa\",\"title\":\"Residence visa through property\",\"text\":\"Owning property in Dubai can make you eligible for a UAE residence visa, including the long-term Golden Visa. The minimum property value and the other conditions are set by the government and change from time to time, so we don't quote them here: one of our agents will confirm the current rules for your case.\",\"amountsAed\":[],\"sources\":[{\"name\":\"ICP: UAE Golden Residency guide\",\"url\":\"https://icp.gov.ae/en/services/uae-golden-residency/\"},{\"name\":\"GDRFA Dubai: Issuing a visa to a foreigner who owns property\",\"url\":\"https://www.gdrfad.gov.ae/en/services/d551ce81-52e8-11ea-0320-0050569629e8\"}],\"checkedOn\":\"2026-11-29\"}]}"
+  },
+  {
+    "role": "assistant",
+    "content": "The guide I have doesn't give a timeline for DEWA connection. It does say DEWA needs a registered Ejari tenancy contract before it connects electricity and water, and Ejari costs AED 177.75 online (AED 220 at a trustee centre), according to the Dubai Land Department.\n\nFor the exact connection time, I can connect you with a human agent. Would you like that?"
+  }
+]

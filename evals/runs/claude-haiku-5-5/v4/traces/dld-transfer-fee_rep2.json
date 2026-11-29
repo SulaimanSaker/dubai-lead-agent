@@ -1,0 +1,28 @@
+[
+  {
+    "role": "system",
+    "content": "Prompt v4 (src/agent/prompts/v4.ts). Case: General buying question: the agent searches the guide and gives the DLD transfer fee as 4% of the price, without working out an amount"
+  },
+  {
+    "role": "user",
+    "content": "What do I pay the Land Department when I buy an apartment?"
+  },
+  {
+    "role": "context",
+    "content": "Current time in Dubai: Mon 16 Nov 2026, 14:05 (UTC+4).\nLead status: new.\nSaved so far: nothing yet.\nStill unknown: purpose, areas, beds, budgetAed, timeline, financing."
+  },
+  {
+    "role": "tool_call",
+    "name": "search_knowledge",
+    "content": "{\n  \"query\": \"DLD transfer fee when buying property\"\n}"
+  },
+  {
+    "role": "tool_result",
+    "name": "search_knowledge",
+    "content": "{\"ok\":true,\"found\":true,\"note\":\"General information from the agency's guide, not legal or financial advice.\",\"articles\":[{\"id\":\"dld-transfer-fee\",\"title\":\"Dubai Land Department (DLD) fees when you buy\",\"text\":\"When a property is sold in Dubai, the Dubai Land Department charges a transfer fee of 4% of the sale price. The sale contract says who pays it; in most sales the buyer does. The transfer is registered at a Real Estate Registration Trustee office, which charges AED 4,000 + VAT when the price is AED 500,000 or more, and AED 2,000 + VAT when it is lower. There are also small DLD admin fees, for example for the title deed. Off-plan purchases pay the same 4% when the sale is registered in Oqood.\",\"amountsAed\":[4000,500000,2000],\"sources\":[{\"name\":\"Dubai Land Department: Property Sale Registration\",\"url\":\"https://dubailand.gov.ae/en/eservices/request-for-sale-registration\"}],\"checkedOn\":\"2026-11-29\"},{\"id\":\"mortgage-registration-fee\",\"title\":\"Mortgage registration fee\",\"text\":\"If you buy with a mortgage, the Dubai Land Department registers the mortgage and charges 0.25% of the loan amount (not of the property price), plus small admin fees. The bank arranges the registration. Since 2025, banks may not add the DLD fees or the agency commission to the loan, so plan to pay those yourself upfront.\",\"amountsAed\":[],\"sources\":[{\"name\":\"Dubai Land Department: Registering the sale of a mortgaged property\",\"url\":\"https://dubailand.gov.ae/en/eservices/registering-the-sale-of-a-mortgaged-property/\"},{\"name\":\"The National: New Central Bank rules on upfront property costs (Jan 2025)\",\"url\":\"https://www.thenationalnews.com/business/property/2025/01/25/uae-property-mortgages-fees\"}],\"checkedOn\":\"2026-11-29\"}]}"
+  },
+  {
+    "role": "assistant",
+    "content": "When you buy an apartment, the Dubai Land Department charges a transfer fee of 4% of the sale price. The sale contract says who pays it, but in most sales the buyer does. Registration is done at a Real Estate Registration Trustee office, which charges AED 4,000 + VAT for prices of AED 500,000 or more (AED 2,000 + VAT below that). Source: the agency's guide, citing the Dubai Land Department."
+  }
+]
