@@ -9,7 +9,7 @@
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { JUDGE_CRITERIA } from "./lib/judge";
+import { JUDGE_CRITERIA } from "@evals/lib/judge";
 import { CALIBRATION_DIR, RUNS_DIR } from "@evals/lib/paths";
 import { readResults, readTrace, tracePath } from "@evals/lib/results";
 

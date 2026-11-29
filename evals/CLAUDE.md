@@ -1,6 +1,7 @@
 # evals — rules for the evaluation suite
 
 Evals measure the agent with real model calls. They are NOT unit tests and they cost money (Claude) or time (local).
+The flow, the folders and the commands: [`README.md`](README.md).
 
 ## The golden rule
 

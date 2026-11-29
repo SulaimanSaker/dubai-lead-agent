@@ -4,7 +4,7 @@
  */
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { DEFAULT_NOW, loadCases, type EvalCase } from "./lib/cases";
+import { DEFAULT_NOW, loadCases, type EvalCase } from "@evals/lib/cases";
 import { CASES_DIR, EVALS_DIR } from "@evals/lib/paths";
 
 const cases = loadCases(CASES_DIR);

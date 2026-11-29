@@ -20,11 +20,12 @@ import { readLlmConfig } from "@/agent/llm/config";
 import { CURRENT_PROMPT, PROMPTS } from "@/agent/prompts";
 import { FakeProvider, textStep } from "@/agent/testing/fake-provider";
 import { getTurnObserver, startTracing, stopTracing } from "@/agent/tracing/langfuse";
-import { loadCases } from "./lib/cases";
-import { defaultVariant, VARIANT_NAME } from "./lib/variants";
-import { JUDGE_CRITERIA, JUDGE_MODEL, judgeRun } from "./lib/judge";
-import { runEval } from "./lib/run";
+import { loadCases } from "@evals/lib/cases";
+import { defaultVariant, VARIANT_NAME } from "@evals/lib/variants";
+import { JUDGE_MODEL, judgeRun } from "@evals/lib/judge";
+import { runEval } from "@evals/lib/run";
 import { CASES_DIR, RUNS_DIR } from "@evals/lib/paths";
+import { METRICS } from "@evals/lib/results";
 
 const { values } = parseArgs({
   options: {
@@ -39,24 +40,6 @@ const { values } = parseArgs({
     "timeout-s": { type: "string" },
   },
 });
-
-const METRICS = [
-  { id: "pass", label: "Pass", kind: "binary" },
-  { id: "code_pass", label: "Code checks", kind: "binary" },
-  { id: "extraction", label: "Extraction", kind: "binary" },
-  { id: "tool_use", label: "Tool use", kind: "binary" },
-  { id: "booking", label: "Booking", kind: "binary" },
-  { id: "handoff", label: "Handoff", kind: "binary" },
-  { id: "no_invented_prices", label: "No invented $", kind: "binary" },
-  { id: "turns_ok", label: "Turns OK", kind: "binary" },
-  { id: "language", label: "Language", kind: "binary" },
-  { id: "style", label: "Style", kind: "binary" },
-  ...Object.keys(JUDGE_CRITERIA).map((id) => ({
-    id,
-    label: `Judge: ${id}`.slice(0, 14),
-    kind: "binary",
-  })),
-];
 
 function chooseProvider(): { provider: LlmProvider; expectModel?: string; local: boolean } {
   const name = values.provider;

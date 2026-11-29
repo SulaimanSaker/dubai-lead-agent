@@ -12,9 +12,15 @@
 import { copyFileSync, existsSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { modelCallCostUsd } from "@/agent/llm/pricing";
-import { loadCases } from "./lib/cases";
-import { codeGradesOf, combineGrades, JUDGE_CRITERIA, JUDGE_VERSION, judgeRun } from "./lib/judge";
-import { promptVersionOf } from "./lib/trace";
+import { loadCases } from "@evals/lib/cases";
+import {
+  codeGradesOf,
+  combineGrades,
+  JUDGE_CRITERIA,
+  JUDGE_VERSION,
+  judgeRun,
+} from "@evals/lib/judge";
+import { promptVersionOf } from "@evals/lib/trace";
 import { CASES_DIR, RUNS_DIR } from "@evals/lib/paths";
 import { readResults, readTrace, tracePath } from "@evals/lib/results";
 

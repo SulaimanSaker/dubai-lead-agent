@@ -190,7 +190,8 @@ field has a description (the model only sees names and descriptions).
     saved turn meta and the agent view. Each turn also stores its trace id.
 - **Evals** ([ADR 0007](decisions/0007-evals-and-judge.md)): 38 golden conversations (5 of them prompt-injection cases) in `evals/cases/`, run through
   the real `handleBuyerMessage` in a fresh database. Code checks on the end state + a Claude Sonnet 5.5 judge;
-  headline `pass` needs both. Run per model and compared (`evals/runs/COMPARISON.md`). See `evals/CLAUDE.md`.
+  headline `pass` needs both. Run per model and compared (`evals/runs/COMPARISON.md`). Flow, folders and commands:
+  `evals/README.md`; rules: `evals/CLAUDE.md`.
 
 ## Out of scope (on purpose)
 

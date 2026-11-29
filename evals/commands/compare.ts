@@ -7,7 +7,7 @@
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { loadCases } from "./lib/cases";
+import { loadCases } from "@evals/lib/cases";
 import { CASES_DIR, RUNS_DIR } from "@evals/lib/paths";
 import { readResults, variantFolders, type ResultRow } from "@evals/lib/results";
 
