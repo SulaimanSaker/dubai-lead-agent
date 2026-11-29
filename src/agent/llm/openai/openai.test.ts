@@ -25,7 +25,7 @@ const baseRequest: LlmRequest = {
 };
 
 function fixture(name: string): Response {
-  const url = new URL(`./fixtures/openai-${name}.json`, import.meta.url);
+  const url = new URL(`../fixtures/openai-${name}.json`, import.meta.url);
   return (JSON.parse(readFileSync(url, "utf8")) as { response: Response }).response;
 }
 

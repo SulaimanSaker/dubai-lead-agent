@@ -105,10 +105,13 @@ Buyer message
 
 - `types.ts` — `LlmProvider.generate({ system, messages, tools }) → { text, toolCalls, stop, usage, model,
 providerData }`, plus `LlmError` (`rate_limit | timeout | unavailable | bad_request | auth`)
-- `claude.ts` — Claude via the official Anthropic SDK (demo + final evals)
-- `openai.ts` — OpenAI GPT-6 Luna via the official `openai` SDK's Responses API (comparison;
+- `claude/` — Claude via the official Anthropic SDK (demo + final evals)
+- `openai/` — OpenAI GPT-6 Luna via the official `openai` SDK's Responses API (comparison;
   [ADR 0008](decisions/0008-openai-provider.md))
-- `local.ts` — Gemma 3 4B in LM Studio via its OpenAI-compatible API (free development + comparison)
+- `local/` — Gemma 3 4B in LM Studio via its OpenAI-compatible API (free development + comparison)
+- Every provider folder has the same three files: `provider.ts` (create the provider: send, read),
+  `request.ts` (our messages and tools → the provider's request) and `response.ts` (its answer → `LlmResult`;
+  stop reasons and SDK errors → ours)
 - `config.ts` — Zod-validated env (`LLM_PROVIDER`, `CLAUDE_MODEL`, `CLAUDE_EFFORT`, `OPENAI_*`, `LMSTUDIO_*`)
 - `index.ts` — `getProvider()` picks one from `LLM_PROVIDER=claude|openai|local`
 - `structured.ts` — `claudeStructured()`: one Claude call that must answer JSON matching a schema. Claude-only,
