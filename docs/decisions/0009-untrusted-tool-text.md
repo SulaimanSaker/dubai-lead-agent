@@ -1,6 +1,6 @@
 # 0009 — Prices come from structured fields, never from tool text
 
-- **Status:** proposed
+- **Status:** accepted (2026-11-29)
 - **Date:** 2026-11-29
 
 ## Context

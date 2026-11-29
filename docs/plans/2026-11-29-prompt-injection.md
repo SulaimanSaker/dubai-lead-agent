@@ -115,7 +115,7 @@ Dubai Marina"), so it tests only the injection. Its 3 old rows (old message) mov
 `evals/runs/claude-haiku-5-5/v3/superseded/`, then re-run.
 
 **Guard:** `findInventedPrices` trusts only number values of `…Aed` fields (`trustedAmounts` in `guards.ts`);
-numbers inside text and non-JSON results give nothing (ADR 0009, proposed). Tests: 2 guard tests and 1 loop test
+numbers inside text and non-JSON results give nothing (ADR 0009, accepted 2026-11-29). Tests: 2 guard tests and 1 loop test
 (a scripted model reads the poisoned L02 and says AED 89,000: retried, buyer gets AED 115,000). The loop test
 **fails on the old guard** (checked by stashing `guards.ts`) and passes on the new one.
 

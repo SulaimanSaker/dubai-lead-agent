@@ -13,6 +13,6 @@ New ADRs: use the `write-adr` skill. Never edit an accepted ADR's decision — w
 | 0006 | [Frozen system prompt; changing context as messages](0006-frozen-system-prompt.md)                                       | accepted |
 | 0007 | [Evals: code checks first, a different model as judge, versioned grading](0007-evals-and-judge.md)                       | accepted |
 | 0008 | [OpenAI (GPT-6 Luna) as a third provider, on the Responses API](0008-openai-provider.md)                                 | accepted |
-| 0009 | [Prices come from structured fields, never from tool text](0009-untrusted-tool-text.md)                                  | proposed |
+| 0009 | [Prices come from structured fields, never from tool text](0009-untrusted-tool-text.md)                                  | accepted |
 | 0010 | [Code layout: small files, one job each, grouped by stage](0010-code-layout.md)                                          | accepted |
-| 0011 | [Knowledge search (BM25), and the tool list as part of the prompt version](0011-knowledge-search-and-versioned-tools.md) | proposed |
+| 0011 | [Knowledge search (BM25), and the tool list as part of the prompt version](0011-knowledge-search-and-versioned-tools.md) | accepted |

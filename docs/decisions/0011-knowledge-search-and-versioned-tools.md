@@ -1,6 +1,6 @@
 # 0011 — Knowledge search (BM25), and the tool list as part of the prompt version
 
-- **Status:** proposed
+- **Status:** accepted (2026-11-29)
 - **Date:** 2026-11-29
 
 ## Context

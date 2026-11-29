@@ -175,7 +175,8 @@ the question, it says so and offers a human. It never guesses.
 - **Open:** is the regression caused by v4 or noise? In 2 of 9 runs of the three "buyer names a wrong price" cases
   (both English) the reply fell back to the safe reply (v3: 0 of 9). More reps of `buyer-states-a-wrong-price`,
   `buyer-states-a-wrong-sale-price`, `arabic-buyer-states-a-wrong-price` and `cash-buyer-marina-2bed` on v3 and v4
-  (`--case … --reps 10`, about $0.25) would tell; then a v5 if needed. ADR 0011 is proposed (the human accepts it).
-- **From the step B review, not changed (a human-approved case):** `not-covered-dewa-connection` uses
-  `mustNotSay: ["hours", "days"]`, which also matches "working hours" or "Sundays". It can only fail a good reply,
-  never pass a bad one, and no saved row hit it. Changing it means moving its rows to `superseded/` and re-running.
+  (`--case … --reps 10`, about $0.25) would tell; then a v5 if needed. ADR 0011 accepted by the human 2026-11-29.
+- **From the step B review, done with the human's OK:** the `not-covered-dewa-connection` case's `mustNotSay`
+  was "hours" and "days", which also matched "working hours" or "Sundays". It is now "24 hours", "48 hours",
+  "working days" and "business days". Its old rows (Haiku v4 ×3, null ×1) are in `superseded/`. Re-run: Haiku v4
+  3/3 pass, null agent 0/1, $0.04. Table numbers unchanged (knowledge 15/15).
