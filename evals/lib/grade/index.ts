@@ -20,7 +20,7 @@ import { gradeStyle } from "@evals/lib/grade/checks/style";
 import { gradeToolUse } from "@evals/lib/grade/checks/tool-use";
 import { gradeTurns } from "@evals/lib/grade/checks/turns";
 import type { Reasons, Scores } from "@evals/lib/grade/types";
-import type { CaseRun } from "@evals/lib/run-case";
+import type { CaseRun } from "@evals/lib/run/run-case";
 
 export { sameArea } from "@evals/lib/grade/areas";
 export { toolCallsOf } from "@evals/lib/grade/helpers";

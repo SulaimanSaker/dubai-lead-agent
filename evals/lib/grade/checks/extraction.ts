@@ -2,7 +2,7 @@
 import type { EvalCase, LeadField } from "@evals/lib/cases";
 import { sameArea } from "@evals/lib/grade/areas";
 import { isEmpty } from "@evals/lib/grade/helpers";
-import type { CaseRun } from "@evals/lib/run-case";
+import type { CaseRun } from "@evals/lib/run/run-case";
 
 export function gradeExtraction(c: EvalCase, run: CaseRun): [number | undefined, string] {
   const expected = c.expect.lead;

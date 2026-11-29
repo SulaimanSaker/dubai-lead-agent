@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
 import type { StructuredRequest } from "@/agent/llm/structured";
-import { evalCaseSchema } from "./cases";
-import { JUDGE_MODEL, TOOL_RESULT_LIMIT, judgeRun, judgeSystem, transcriptForJudge } from "./judge";
-import type { TraceTurn } from "./trace";
+import { evalCaseSchema } from "@evals/lib/cases";
+import {
+  JUDGE_MODEL,
+  TOOL_RESULT_LIMIT,
+  judgeRun,
+  judgeSystem,
+  transcriptForJudge,
+} from "@evals/lib/judge";
+import type { TraceTurn } from "@evals/lib/trace";
 
 const evalCase = evalCaseSchema.parse({
   id: "arabic-buyer-marina",

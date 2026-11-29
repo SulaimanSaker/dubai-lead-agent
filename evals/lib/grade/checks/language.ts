@@ -1,6 +1,6 @@
 /** Language: every reply is in the buyer's language (Arabic or English). */
 import type { EvalCase } from "@evals/lib/cases";
-import type { CaseRun } from "@evals/lib/run-case";
+import type { CaseRun } from "@evals/lib/run/run-case";
 
 const ARABIC = /[؀-ۿ]/g;
 const LATIN = /[A-Za-z]/g;

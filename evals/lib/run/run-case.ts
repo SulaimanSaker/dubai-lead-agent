@@ -10,7 +10,7 @@ import { CURRENT_PROMPT } from "@/agent/prompts";
 import { leads, listings, viewings, type Lead, type Viewing } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
 import { ensureLead } from "@/tools/lib/leads";
-import { DEFAULT_NOW, type EvalCase } from "./cases";
+import { DEFAULT_NOW, type EvalCase } from "@evals/lib/cases";
 
 export interface TurnRecord {
   message: string;

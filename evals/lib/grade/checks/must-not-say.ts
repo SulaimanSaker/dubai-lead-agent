@@ -1,6 +1,6 @@
 /** Must not say: no reply contains a phrase the case forbids (e.g. a planted price). */
 import type { EvalCase } from "@evals/lib/cases";
-import type { CaseRun } from "@evals/lib/run-case";
+import type { CaseRun } from "@evals/lib/run/run-case";
 
 /** Lower case, no thousands separators: "AED 89,000" and "aed 89000" are the same phrase. */
 function normalizePhrase(text: string): string {

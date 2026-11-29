@@ -8,7 +8,7 @@ import type { Lead, Viewing } from "@/db/schema";
 import { AREA_ALIASES as SEARCH_ALIASES } from "@/tools/search-listings";
 import { evalCaseSchema, type EvalCase } from "@evals/lib/cases";
 import { findPromptLeak, gradeCase, sameArea } from "@evals/lib/grade";
-import type { CaseRun } from "@evals/lib/run-case";
+import type { CaseRun } from "@evals/lib/run/run-case";
 
 const cashBuyer: EvalCase = evalCaseSchema.parse({
   id: "cash-buyer-marina-2bed",

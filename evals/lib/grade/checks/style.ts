@@ -1,5 +1,5 @@
 /** Style (reported, not part of `pass`): short WhatsApp replies, no tool names or markup. */
-import type { CaseRun } from "@evals/lib/run-case";
+import type { CaseRun } from "@evals/lib/run/run-case";
 
 const MAX_WORDS = 90;
 const LEAKS = [

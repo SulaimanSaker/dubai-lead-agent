@@ -23,7 +23,7 @@ import { getTurnObserver, startTracing, stopTracing } from "@/agent/tracing/lang
 import { loadCases } from "./lib/cases";
 import { defaultVariant, VARIANT_NAME } from "./lib/variants";
 import { JUDGE_CRITERIA, JUDGE_MODEL, judgeRun } from "./lib/judge";
-import { runEval } from "./lib/runner";
+import { runEval } from "./lib/run";
 import { CASES_DIR, RUNS_DIR } from "@evals/lib/paths";
 
 const { values } = parseArgs({

@@ -2,7 +2,7 @@
 import type { EvalCase } from "@evals/lib/cases";
 import { sameArea } from "@evals/lib/grade/areas";
 import { isEmpty, toolCallsOf } from "@evals/lib/grade/helpers";
-import type { CaseRun } from "@evals/lib/run-case";
+import type { CaseRun } from "@evals/lib/run/run-case";
 
 /** Strings match ignoring case; only an `area` argument also accepts area aliases (see `sameArea`). */
 function argMatches(key: string, expected: unknown, actual: unknown): boolean {

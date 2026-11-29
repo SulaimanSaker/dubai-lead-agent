@@ -1,5 +1,5 @@
 /** Turns OK: every turn ended as `replied` (not a safe fallback reply). */
-import type { CaseRun } from "@evals/lib/run-case";
+import type { CaseRun } from "@evals/lib/run/run-case";
 
 export function gradeTurns(run: CaseRun): [number, string] {
   const bad = run.turns

@@ -1,6 +1,6 @@
 /** Booking: a viewing was booked exactly when the case expects one. */
 import type { EvalCase } from "@evals/lib/cases";
-import type { CaseRun } from "@evals/lib/run-case";
+import type { CaseRun } from "@evals/lib/run/run-case";
 
 export function gradeBooking(c: EvalCase, run: CaseRun): [number, string] {
   const booked = run.viewings.some((v) => v.status === "booked");

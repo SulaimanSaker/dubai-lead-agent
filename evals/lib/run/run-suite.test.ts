@@ -7,11 +7,11 @@ import { CURRENT_PROMPT } from "@/agent/prompts";
 import { PROMPT_V1 } from "@/agent/prompts/v1";
 import { PROMPT_V2 } from "@/agent/prompts/v2";
 import { FakeProvider, textStep, toolStep } from "@/agent/testing/fake-provider";
-import { loadCases } from "./cases";
-import { JUDGE_VERSION, type JudgeInput } from "./judge";
-import { codeGradesOf, combineGrades, runEval } from "./runner";
+import { loadCases } from "@evals/lib/cases";
+import { codeGradesOf, combineGrades, JUDGE_VERSION, type JudgeInput } from "@evals/lib/judge";
+import { runEval } from "@evals/lib/run";
 
-const ALL = loadCases(join(import.meta.dirname, "..", "cases"));
+const ALL = loadCases(join(import.meta.dirname, "..", "..", "cases"));
 const pick = (...ids: string[]) => ALL.filter((c) => ids.includes(c.id));
 const tmp = () => mkdtempSync(join(tmpdir(), "eval-run-"));
 const lines = (file: string) =>
