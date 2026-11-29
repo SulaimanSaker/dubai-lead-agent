@@ -144,6 +144,8 @@ describe("handleBuyerMessage", () => {
 
   it.each([
     [{ message: "   " }, "Message is empty"],
+    // Only hidden characters (zero-width spaces, a BOM): stripped before the agent reads it, so nothing is left.
+    [{ message: String.fromCodePoint(0x200b, 0x200b, 0xfeff) }, "Message is empty"],
     [{ message: "x".repeat(2001) }, "Message is too long"],
     [{ leadId: "lead-1", message: "Hi" }, "Invalid UUID"],
   ])("rejects invalid input %#", async (input, error) => {

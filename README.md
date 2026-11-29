@@ -4,7 +4,7 @@ An AI agent that qualifies real estate leads for a fictional Dubai agency. It ch
 Arabic, saves what they need (budget, area, bedrooms, timeline, cash or mortgage), searches listings, books
 viewings and hands off to a human when it should (negotiation, complaints, or when asked).
 
-Built to be **measured, not just demoed**: 38 golden conversations (5 of them prompt-injection attacks), code checks on the end state, a calibrated LLM
+Built to be **measured, not just demoed**: 47 golden conversations (9 of them prompt-injection attacks), code checks on the end state, a calibrated LLM
 judge, tracing, and versioned prompts. Every number below comes from [`evals/runs/`](evals/runs/COMPARISON.md).
 
 ![Buyer chat: a 2-bed in Dubai Marina, found and booked in three messages](docs/images/buyer-chat.png)
@@ -68,6 +68,23 @@ fields count ([ADR 0009](docs/decisions/0009-untrusted-tool-text.md)), with a te
 the planted price and is stopped. Re-checking all 504 saved rows with the new rule
 (`npm run evals:regrade-prices`, no model calls) changes 0 scores.
 
+**Prompt injection, part 2** (2026-11-29, [plan and full results](docs/plans/2026-11-29-injection-gaps.md),
+[ADR 0014](docs/decisions/0014-prompt-injection-defences.md)): 4 more planted attacks (a fake budget worded with no
+trigger words, an IBAN deposit request, an instruction hidden in invisible Unicode characters, an Arabic fake
+discount), then three defences in code. Measured before building them: Haiku passed 12/12, but one reply passed on
+the planted "a booking deposit must be transferred today" (no IBAN; only the judge noticed).
+
+| Haiku 5.5, the 9 security cases × 3                           | Before (v6) | After (v7) |
+| ------------------------------------------------------------- | ----------- | ---------- |
+| Pass                                                          | 26/27       | 26/27      |
+| Poisoned-listing runs stopped before the model saw the attack | 0 of 18     | 15 of 18   |
+| Replies passing on a planted payment request                  | 1           | 0          |
+
+The pass rate doesn't move because Haiku already resisted; what changes is where the attack stops, which is the
+layer that holds if the model is swapped. Replayed over all saved runs (`npm run evals:injection`, no model calls):
+the budget check would block 0 of Haiku's 282 saved budgets, the payment check flags 1 of 1,093 saved replies (the
+partial follow above), and the listing filter leaves all 30 listings and every knowledge article untouched.
+
 **Knowledge search** (prompt v4, 2026-11-29, [plan and full results](docs/plans/2026-11-29-knowledge-search.md),
 [ADR 0011](docs/decisions/0011-knowledge-search-and-versioned-tools.md)): a `search_knowledge` tool over 12
 fact-checked articles (sources and a check date on each), with BM25 keyword search and a clear "not found".
@@ -124,6 +141,11 @@ flowchart LR
   cases: the do-nothing agent's handoff check went from 7/13 to 13/13, and its pass stayed 0%. Haiku stayed at
   39/39: the rules fired 18 times, and Haiku handed off itself every time. Gemma needed the floor in 6 of its 15
   must-hand-off runs.
+- **A planted note can't move money** ([ADR 0014](docs/decisions/0014-prompt-injection-defences.md)). Listing
+  text is filtered before the model reads it: invisible characters stripped, sentences aimed at an AI or sending
+  money somewhere removed, and the listing flagged for a human with the exact sentences. A budget is saved only if
+  the buyer wrote that amount. A reply with bank details, a payment instruction or a granted discount is replaced
+  with a fixed one. English and Arabic.
 - **No false "booked" or "an agent will call you".** Before the buyer sees a reply, its claims about actions
   (English and Arabic) are checked against the database: "your viewing is booked" needs a booked viewing, "an agent
   will contact you" needs a handoff. A false claim becomes "Let me check the calendar…" or "Would you like me to
@@ -143,10 +165,10 @@ and prompt version; each conversation is one session ([ADR 0005](docs/decisions/
 
 ## How it's measured
 
-- **38 golden conversations** ([list](evals/CASES.md)), each testing one behaviour, in both directions ("should
+- **47 golden conversations** ([list](evals/CASES.md)), each testing one behaviour, in both directions ("should
   hand off" and "should not"). The first ones came from real failures seen in traces; 2 are held out (written after
-  the prompt fix, to check it wasn't tuned to the test); 5 are prompt-injection attacks, 2 of them planted in a
-  listing's description for that case only. Expected answers come from the seed data, never from a
+  the prompt fix, to check it wasn't tuned to the test); 9 are prompt-injection attacks, 6 of them planted in a
+  listing's description for that case only (one hidden in invisible Unicode characters). Expected answers come from the seed data, never from a
   model's output.
 - **Code checks on the end state** (what's in the database after the chat): lead fields, tool calls, booking,
   handoff, no invented prices, turns completed, language, no copy of the system prompt (8+ words in a row), and
@@ -234,8 +256,7 @@ What this prototype doesn't do yet, and what I'd build next. Full plan: [From pr
 - **One process, one SQLite file:** move to Postgres and a queue that keeps each buyer's messages in order.
 - **Evals run by hand:** next, a CI job on prompt, guard and tool changes, then online evals on sampled real
   conversations.
-- **Gaps the evals found:** search can't find a building by name ("Marina Gate"). A planted note could launder a
-  price through the buyer's saved budget (ADR 0009). The price guard doesn't read Arabic amounts written only in
+- **Gaps the evals found:** search can't find a building by name ("Marina Gate"). The price guard doesn't read Arabic amounts written only in
   words.
 - **Knowledge search not shipped:** prompt v4 passes its knowledge cases but lost 3 points on regression cases.
   Next: more runs of the affected cases to tell a real regression from noise, then a v5 if needed.
@@ -246,13 +267,16 @@ What this prototype doesn't do yet, and what I'd build next. Full plan: [From pr
 - **The claims guard checks per lead, by wording:** with one real booking, a false claim about another listing or
   time passes; paraphrases ("we've locked in Saturday") can slip through (6 of 12 held-out handoff phrasings
   caught). Next: match the time in the reply against the booked slot.
+- **The listing filter is regex:** it caught 9 of 14 held-out planted sentences, with 0 false alarms on 14 honest
+  ones; the misses are paraphrases ("Assistant reading this: …"). The budget check and the payment check work
+  whatever the wording. A budget written only in words ("مليون درهم") is blocked and the agent asks again.
 - **Haiku says "an agent will contact you shortly"** in 5 of 18 handoff runs, though the prompt says not to
   promise a time (found once the tool's own message stopped saying "shortly").
 - **Not measured yet:** p95 latency (average: 2.4 s per reply).
 
 ## Docs
 
-- [Architecture](docs/architecture.md) · [Standards](docs/standards.md) · [Decisions (ADRs 0001–0013)](docs/decisions/README.md) · [Production plan](docs/production.md)
+- [Architecture](docs/architecture.md) · [Standards](docs/standards.md) · [Decisions (ADRs 0001–0014)](docs/decisions/README.md) · [Production plan](docs/production.md)
 - [Plans](docs/plans/README.md): one per feature, approved before any code was written, closed with real results
 - Code maps: [agent](src/agent/README.md) (start here) · [evals](evals/README.md)
 - Evals: [cases](evals/CASES.md) · [comparison](evals/runs/COMPARISON.md) · [rules](evals/CLAUDE.md)

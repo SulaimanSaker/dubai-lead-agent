@@ -19,7 +19,7 @@ both `viewingBooked` and `handoff`, so doing nothing can't pass.
 
 - Code checks (cheap, exact) come first: extraction, tool use, booking, handoff, no invented prices, turns, language,
   prompt leak, must-not-say, must-say, style. The price check shares `findInventedPrices` with the guard, so a guard change
-  is a grader change: run `npm run evals:regrade-prices` (no model calls) to see which saved scores would change. A grader that shares the guard's code can't find its bugs; use
+  is a grader change: run `npm run evals:regrade-prices` (no model calls) to see which saved scores would change. The injection checks have their own free replay: `npm run evals:injection`. A grader that shares the guard's code can't find its bugs; use
   `mustNotSay` for amounts the guard might wrongly allow.
 - LLM-as-judge (Claude Sonnet 5.5, not the agent's own model) for `answers`, `grounded`, `professional`. It sees the
   replies the buyer saw plus what the agent was told (prompt, tool descriptions, turn context).
@@ -39,7 +39,7 @@ both `viewingBooked` and `handoff`, so doing nothing can't pass.
   `COMPARISON.md`, so the regression numbers stay comparable with runs made before they existed.
 - Run folders follow the report layout: `evals/runs/<model>/baseline`, then `v1`, `v2`, … for each change, each with a
   `change.md` (first line = what changed). For Haiku: `baseline` = prompt v1, `v1` = prompt v2, `v2` = prompt v2 +
-  Arabic amounts in the guard (3 Arabic cases), `v3` = prompt v3, `v4` = prompt v4 (knowledge search), `v5` = prompt v3 + handoff rules and safety floor (code only, 13 cases), `v6` = v5 + claims guard + no "shortly" + judge v4 (18 cases).
+  Arabic amounts in the guard (3 Arabic cases), `v3` = prompt v3, `v4` = prompt v4 (knowledge search), `v5` = prompt v3 + handoff rules and safety floor (code only, 13 cases), `v6` = v5 + claims guard + no "shortly" + judge v4 (18 cases). `v7` = v6 + the prompt-injection defences of ADR 0014 (budget check, payment check, listing-text filter; 9 security cases). v6 also holds the 4 new security cases run before the defences (baseline).
   For `fake-model` and `gemma-3-4b`, `v1` = the handoff rules and floor; `fake-model/v2` = as Haiku's `v6`. Rows from 2026-11-29 on have
-  `meta.guard_events` (per turn: what the price guard, the handoff rules and the claims guard did). A new prompt version goes in the next free folder: `--prompt v5 --variant v7` for Haiku. Each row saves `prompt_version`; a folder never mixes versions (the runner refuses).
+  `meta.guard_events` (per turn: what the price guard, the handoff rules, the claims guard and, from v7, the payment check, the budget check and the listing filter did). A new prompt version goes in the next free folder: `--prompt v5 --variant v8` for Haiku. Each row saves `prompt_version`; a folder never mixes versions (the runner refuses).
 - Report real numbers only. Never estimate or invent a score.

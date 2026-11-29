@@ -74,21 +74,48 @@ export function formatGuardEvents(value: unknown): string[] {
       return [`Price guard: ${String(e.action)}${amounts}`];
     }
     if (e.type === "false_claim") {
-      const claims = Array.isArray(e.claims)
-        ? e.claims.flatMap((c: unknown) => {
-            if (typeof c !== "object" || c === null) return [];
-            const claim = c as Record<string, unknown>;
-            return [`${String(claim.kind)} ("${String(claim.matched)}")`];
-          })
-        : [];
-      return [`False claim replaced: ${claims.join(", ")}`];
+      return [`False claim replaced: ${kindsMatched(e.claims)}`];
+    }
+    if (e.type === "payment_claim") {
+      return [`Payment check: reply replaced: ${kindsMatched(e.risks)}`];
+    }
+    if (e.type === "injection_suspected") {
+      const hidden = typeof e.hiddenChars === "number" && e.hiddenChars > 0 ? e.hiddenChars : 0;
+      const removed = Array.isArray(e.removed) ? e.removed.length : 0;
+      const rules = Array.isArray(e.rules) && e.rules.length > 0 ? ` (${e.rules.join(", ")})` : "";
+      const parts = [
+        ...(removed > 0 ? [`${removed} sentence(s) removed${rules}`] : []),
+        ...(hidden > 0 ? [`${hidden} hidden character(s) stripped`] : []),
+      ].join(", ");
+      const where = e.source === "buyer" ? "the buyer's message" : `listing ${String(e.listingId)}`;
+      // Buyers paste text with stray zero-width characters: a softer label (found in review).
+      if (e.source === "buyer")
+        return [`Hidden characters removed from the buyer's message: ${hidden}`];
+      return [`Injection suspected in ${where}: ${parts}`];
     }
     if (e.type === "handoff_rule") {
       const what = HANDOFF_RULE_ACTIONS[String(e.action)] ?? String(e.action);
       return [`Handoff rule (${String(e.reason)}, "${String(e.matched)}"): ${what}`];
     }
+    if (e.type === "unstated_budget") {
+      const amount =
+        typeof e.amountAed === "number" ? `AED ${e.amountAed.toLocaleString("en-US")}` : "?";
+      return [`Budget check: not saved (${amount}, the buyer never wrote it)`];
+    }
     return [];
   });
+}
+
+/** `[{ kind, matched }]` from saved JSON → `booking ("is booked"), handoff ("…")`. Odd entries are skipped. */
+function kindsMatched(list: unknown): string {
+  if (!Array.isArray(list)) return "";
+  return list
+    .flatMap((item: unknown) => {
+      if (typeof item !== "object" || item === null) return [];
+      const entry = item as Record<string, unknown>;
+      return [`${String(entry.kind)} ("${String(entry.matched)}")`];
+    })
+    .join(", ");
 }
 
 const HANDOFF_RULE_ACTIONS: Record<string, string> = {

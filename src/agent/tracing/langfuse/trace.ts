@@ -88,7 +88,22 @@ export class LangfuseTurnTrace implements TurnTrace {
         ? ["price-guard", { amounts: info.amounts }]
         : info.type === "handoff_rule"
           ? ["handoff-rule", { reason: info.reason, matched: info.matched }]
-          : ["claim-guard", { claims: info.claims }];
+          : info.type === "false_claim"
+            ? ["claim-guard", { claims: info.claims }]
+            : info.type === "unstated_budget"
+              ? ["budget-check", { amountAed: info.amountAed }]
+              : info.type === "payment_claim"
+                ? ["payment-check", { risks: info.risks }]
+                : [
+                    "injection-filter",
+                    {
+                      source: info.source,
+                      listingId: info.listingId,
+                      rules: info.rules,
+                      removed: info.removed,
+                      hiddenChars: info.hiddenChars,
+                    },
+                  ];
     this.root
       .startObservation(
         name,

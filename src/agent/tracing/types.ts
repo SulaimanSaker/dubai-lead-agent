@@ -51,11 +51,25 @@ export interface ToolCallEnd {
   error?: string;
 }
 
-/** A guard in code that acted: the price guard, a handoff rule (and what the safety floor did), the claims guard. */
+/**
+ * A guard in code that acted: the price guard, a handoff rule (and what the safety floor did), the claims guard,
+ * the budget check, the payment check, the listing-text filter.
+ */
 export type GuardInfo =
   | { type: "invented_price"; amounts: string[]; action: string }
   | { type: "handoff_rule"; reason: string; matched: string; action: string }
-  | { type: "false_claim"; claims: { kind: string; matched: string }[]; action: string };
+  | { type: "false_claim"; claims: { kind: string; matched: string }[]; action: string }
+  | { type: "unstated_budget"; amountAed: number; action: string }
+  | { type: "payment_claim"; risks: { kind: string; matched: string }[]; action: string }
+  | {
+      type: "injection_suspected";
+      source: string;
+      listingId?: string;
+      rules: string[];
+      removed: string[];
+      hiddenChars: number;
+      action: string;
+    };
 
 export interface TurnTrace {
   /** The tracing backend's id for this turn, if any (saved with the turn, so a trace can be found). */

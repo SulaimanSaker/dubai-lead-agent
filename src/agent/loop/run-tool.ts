@@ -1,6 +1,7 @@
 /** Running one tool call the model asked for. */
 import type { LlmMessage, LlmToolCall } from "@/agent/llm";
-import type { ToolLogEntry } from "@/agent/loop/types";
+import type { InjectionSuspectedEvent, ToolLogEntry } from "@/agent/loop/types";
+import { filterUntrustedResult } from "@/agent/loop/untrusted-results";
 import type { TurnTrace } from "@/agent/tracing";
 import type { AgentTool, ToolContext } from "@/tools";
 
@@ -18,6 +19,8 @@ export async function runTool(
   toolLog: ToolLogEntry[],
   trace: TurnTrace,
   tools: readonly AgentTool[],
+  /** Called for each `injection_suspected` event (a listing in the result was filtered). */
+  onGuard: (event: InjectionSuspectedEvent) => void,
 ): Promise<Extract<LlmMessage, { role: "tool" }>> {
   const started = Date.now();
   const span = trace.toolCall({ callId: call.id, name: call.name, input: call.input });
@@ -45,6 +48,12 @@ export async function runTool(
       };
     }
   }
+
+  // Listing text written by others: hidden characters and AI-aimed sentences removed before the model (and the
+  // trace) sees the result. Honest results are untouched (untrusted-results.ts).
+  const filtered = filterUntrustedResult(call.name, result);
+  filtered.events.forEach(onGuard);
+  result = filtered.result as typeof result;
 
   toolLog.push({
     name: call.name,

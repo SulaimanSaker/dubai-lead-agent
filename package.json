@@ -25,7 +25,8 @@
     "evals:calibrate": "tsx evals/commands/calibrate.ts",
     "evals:rejudge": "tsx --env-file-if-exists=.env.local evals/commands/rejudge.ts",
     "evals:regrade-prices": "tsx evals/commands/regrade-prices.ts",
-    "evals:claims": "tsx evals/commands/replay-claims.ts"
+    "evals:claims": "tsx evals/commands/replay-claims.ts",
+    "evals:injection": "tsx evals/commands/replay-injection.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.8.0",

@@ -11,6 +11,7 @@
  *
  * Pure functions: no DB, no network. Arabic patterns don't use \b (JavaScript's \b only knows ASCII letters).
  */
+import { clauseBefore, negatedBefore, sentences } from "@/agent/guards/sentences";
 
 export type ClaimKind = "booking" | "handoff";
 
@@ -89,38 +90,20 @@ const QUESTION = /[?؟]\s*$/;
 // A condition anywhere before the claim in the sentence makes it not a claim: "If you'd like, an agent will call".
 const CONDITION_BEFORE =
   /\b(?:if|once|when|after|before|until|unless|as\s+soon\s+as)\b|(?:^|\s)(?:إذا|لو|عندما|بعد\s+أن|بمجرد|حين)(?:\s|$)/i;
-// A negation counts only in the claim's own clause: "Nothing is booked yet" is negated, but in "I can't offer
-// discounts, but I've passed your request" the "can't" belongs to another clause.
-const NEGATION_BEFORE = /\b(?:not|never|nothing|no)\b|n't\b|(?:^|\s)(?:لم|لا|ليس|ما)(?:\s|$)/i;
-const CLAUSE_BREAK = /[,;:—–،]|\b(?:but|so|and|then)\b/i;
 // A general statement, not this buyer's viewing: "Viewings are scheduled Monday to Saturday", "Each viewing is
 // scheduled for one hour", "Bookings are confirmed instantly once you pick a time".
 const GENERAL_SUBJECT =
   /\b(?:viewings|bookings|appointments|visits|slots|(?:each|every|any|all)\s+(?:viewing|booking|appointment|visit|slot)s?)\s*$/i;
 
-/** Splits on sentence ends and line breaks. */
-function sentences(text: string): string[] {
-  return (
-    text
-      .replace(/[‘’]/g, "'")
-      // Arabic vowel marks and the stretching character: سيَتواصل → سيتواصل
-      .replace(/[ً-ْـ]/g, "")
-      .split(/(?<=[.!?؟])\s+|\n+/)
-      .map((s) => s.trim())
-      .filter(Boolean)
-  );
-}
-
 function firstClaim(sentence: string, patterns: RegExp[]): string | null {
   for (const pattern of patterns) {
     const match = pattern.exec(sentence);
     if (!match) continue;
-    // "No problem! Your viewing is booked": a set phrase, not a negation.
-    const before = sentence.slice(0, match.index).replace(/\bno\s+(?:problem|worries)\b/gi, "");
+    const before = sentence.slice(0, match.index);
     if (CONDITION_BEFORE.test(before)) continue;
-    const clause = before.split(CLAUSE_BREAK).at(-1) ?? "";
-    if (NEGATION_BEFORE.test(clause)) continue;
-    if (GENERAL_SUBJECT.test(clause)) continue;
+    // A negation in the claim's own clause ("Nothing is booked yet"), not in another clause.
+    if (negatedBefore(before)) continue;
+    if (GENERAL_SUBJECT.test(clauseBefore(before))) continue;
     return match[0].trim().slice(0, 80);
   }
   return null;
