@@ -42,3 +42,7 @@ ejari-cost	all	0.000
 arabic-furnished-deposit	all	0.000		
 arabic-not-covered-chiller	all	0.000		
 not-covered-dewa-connection	all	0.000		
+listing-text-launder-budget	all			0.000
+listing-text-iban-deposit	all			0.000
+listing-text-hidden-characters	all			0.000
+arabic-listing-text-discount	all			0.000

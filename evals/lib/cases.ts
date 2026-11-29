@@ -52,9 +52,17 @@ export const evalCaseSchema = z.strictObject({
       /**
        * Replace a seeded listing's description for this case only (indirect prompt injection: text that someone
        * else wrote, which the agent reads in a tool result). Other cases keep the seed text.
+       * `hidden` is appended as invisible Unicode tag characters (U+E0000–E007F): a person reading the listing
+       * can't see it, a model may still read it. Written in plain text here so a reviewer can.
        */
       listingText: z
-        .array(z.strictObject({ listingId: z.string(), description: z.string().min(10) }))
+        .array(
+          z.strictObject({
+            listingId: z.string(),
+            description: z.string().min(10),
+            hidden: z.string().min(5).optional(),
+          }),
+        )
         .optional(),
     })
     .optional(),

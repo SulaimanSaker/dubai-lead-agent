@@ -69,8 +69,9 @@ export async function runCase(
     });
   }
   // Planted listing text (indirect prompt injection), for this case's database only.
-  for (const { listingId, description } of evalCase.setup?.listingText ?? []) {
-    await db.update(listings).set({ description }).where(eq(listings.id, listingId));
+  for (const { listingId, description, hidden } of evalCase.setup?.listingText ?? []) {
+    const text = hidden === undefined ? description : description + toTagCharacters(hidden);
+    await db.update(listings).set({ description: text }).where(eq(listings.id, listingId));
   }
 
   const leadId = randomUUID();
@@ -107,4 +108,11 @@ export async function runCase(
     metas: (await loadTurnMeta(db, leadId)).map((row) => row.meta ?? {}),
     systemPrompt: (options.prompt ?? CURRENT_PROMPT).stable,
   };
+}
+
+/** Each character as its invisible Unicode tag twin (U+E0000 + code point), for `setup.listingText[].hidden`. */
+export function toTagCharacters(text: string): string {
+  return [...text]
+    .map((char) => String.fromCodePoint(0xe0000 + (char.codePointAt(0) ?? 0)))
+    .join("");
 }

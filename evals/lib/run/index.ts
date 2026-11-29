@@ -11,6 +11,7 @@
 export { runEval, type EvalSummary, type RunEvalOptions } from "@evals/lib/run/run-suite";
 export {
   runCase,
+  toTagCharacters,
   type CaseRun,
   type RunCaseOptions,
   type TurnRecord,
