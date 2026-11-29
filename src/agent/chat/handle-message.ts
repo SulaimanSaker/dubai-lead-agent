@@ -115,6 +115,7 @@ async function runTurn(leadId: string, message: string, deps: ChatDeps): Promise
     costUsd: result.costUsd,
     latencyMs: result.latencyMs,
     outcome: result.outcome,
+    guardEvents: result.guardEvents,
     traceId,
   });
 

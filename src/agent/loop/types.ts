@@ -1,4 +1,5 @@
 /** What goes into one agent turn, how it can end, and what comes out. */
+import type { HandoffRuleReason } from "@/agent/guards";
 import type { LlmMessage, LlmProvider, LlmUsage } from "@/agent/llm";
 import type { PromptVersion } from "@/agent/prompts";
 import type { TurnTrace } from "@/agent/tracing";
@@ -38,10 +39,25 @@ export interface ToolLogEntry {
   durationMs: number;
 }
 
-export interface GuardEvent {
+/** Something a guard in code did during the turn (also sent to the trace). */
+export type GuardEvent = PriceGuardEvent | HandoffRuleEvent;
+
+export interface PriceGuardEvent {
   type: "invented_price";
   amounts: string[];
   action: "retried" | "replaced";
+}
+
+/**
+ * A handoff rule fired on the buyer's message (guards/handoff-rules.ts). `handed_off`: the lead was handed off
+ * during the turn, so the floor did nothing. `forced`: nobody did, so the server handed off. `failed`: the
+ * server's handoff didn't work (logged; the turn ends as it would have).
+ */
+export interface HandoffRuleEvent {
+  type: "handoff_rule";
+  reason: HandoffRuleReason;
+  matched: string;
+  action: "handed_off" | "forced" | "failed";
 }
 
 /**
@@ -49,6 +65,8 @@ export interface GuardEvent {
  */
 export type TurnOutcome =
   | "replied"
+  /** A handoff rule fired, the model replied without handing off, so the server did (handoff-floor.ts). */
+  | "forced_handoff"
   | "price_guard"
   | "tool_failures"
   | "max_steps"

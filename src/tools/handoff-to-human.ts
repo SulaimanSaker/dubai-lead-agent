@@ -42,7 +42,7 @@ export const handoffToHuman = defineTool({
     return {
       ok: true as const,
       alreadyHandedOff: false,
-      message: "Handed off. Tell the buyer a human agent will contact them shortly.",
+      message: "Handed off. Tell the buyer a human agent will contact them. Don't promise a time.",
     };
   },
 });

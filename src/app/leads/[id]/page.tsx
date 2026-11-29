@@ -7,7 +7,7 @@ import { getLead } from "@/agent";
 import { DatabaseNotice } from "@/app/components/database-notice";
 import { LeadCard } from "@/app/components/lead-card";
 import { RichText } from "@/app/components/rich-text";
-import { formatDubaiTime } from "@/app/lib/format";
+import { formatDubaiTime, formatGuardEvents } from "@/app/lib/format";
 import { loadPageData } from "@/app/lib/load";
 
 export const metadata: Metadata = { title: "Lead · Dubai Lead Agent" };
@@ -44,6 +44,13 @@ function totalCost(turns: { meta: Record<string, unknown> }[]): number | null {
   }
   return total;
 }
+
+/** `replied` is normal; a forced handoff is a guard doing its job; anything else is a safe reply. */
+const FAILED_STYLE = "font-medium text-rose-700";
+const OUTCOME_STYLE: Record<string, string> = {
+  replied: "text-zinc-700",
+  forced_handoff: "font-medium text-amber-700",
+};
 
 async function LeadDetailView({ params }: Pick<PageProps<"/leads/[id]">, "params">) {
   await connection();
@@ -118,9 +125,9 @@ async function LeadDetailView({ params }: Pick<PageProps<"/leads/[id]">, "params
             </span>
           </div>
           <p className="mb-3 text-xs text-zinc-500">
-            One row per buyer message: which model answered, with which prompt, and what it cost in
-            tokens, money (estimated) and time. The full detail of each turn is in its Langfuse
-            trace.
+            One row per buyer message: which model answered, with which prompt, what it cost in
+            tokens, money (estimated) and time, and which guards in code acted (the price guard, a
+            handoff rule). The full detail of each turn is in its Langfuse trace.
           </p>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs tabular-nums">
@@ -133,6 +140,7 @@ async function LeadDetailView({ params }: Pick<PageProps<"/leads/[id]">, "params
                   <th className="py-1 pr-3 font-medium">Output</th>
                   <th className="py-1 pr-3 font-medium">Cost</th>
                   <th className="py-1 pr-3 font-medium">Latency</th>
+                  <th className="py-1 pr-3 font-medium">Guards</th>
                   <th className="py-1 pr-3 font-medium">Outcome</th>
                   <th className="py-1 font-medium">Trace</th>
                 </tr>
@@ -153,8 +161,13 @@ async function LeadDetailView({ params }: Pick<PageProps<"/leads/[id]">, "params
                         ? `${(meta.latencyMs / 1000).toFixed(1)} s`
                         : "—"}
                     </td>
+                    <td className="py-1.5 pr-3 text-amber-800">
+                      {formatGuardEvents(meta.guardEvents).map((label) => (
+                        <div key={label}>{label}</div>
+                      ))}
+                    </td>
                     <td
-                      className={`py-1.5 pr-3 ${meta.outcome === "replied" ? "text-zinc-700" : "font-medium text-rose-700"}`}
+                      className={`py-1.5 pr-3 ${OUTCOME_STYLE[String(meta.outcome)] ?? FAILED_STYLE}`}
                     >
                       {String(meta.outcome ?? "—")}
                     </td>

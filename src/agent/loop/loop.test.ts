@@ -9,6 +9,7 @@ import { FakeProvider, textStep, toolStep, type FakeStep } from "@/agent/testing
 import type { Db } from "@/db/client";
 import { leads, listings } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
+import { handoffToHuman } from "@/tools/handoff-to-human";
 import { searchKnowledge } from "@/tools/search-knowledge";
 import { searchListings } from "@/tools/search-listings";
 
@@ -544,5 +545,147 @@ describe("runAgentTurn: the prompt version's tools", () => {
       found: true,
       articles: [{ id: "dld-transfer-fee" }],
     });
+  });
+});
+
+describe("runAgentTurn: handoff rules and the safety floor", () => {
+  const DISCOUNT = "Can you get me 10% off the rent on that one?";
+  const readLead = () => db.query.leads.findFirst({ where: eq(leads.id, "lead-1") });
+
+  it("hands off when the model ignores the rule, and replaces its reply", async () => {
+    const { run } = turn([textStep("Sure, I can do 10% off for you!")], { userMessage: DISCOUNT });
+    const result = await run();
+
+    expect(result.outcome).toBe("forced_handoff");
+    expect(result.reply).toBe(
+      "I've passed your request to one of our agents, who will contact you.",
+    );
+    expect(result.newMessages.at(-1)).toEqual({
+      role: "assistant",
+      text: result.reply,
+      toolCalls: [],
+    });
+    expect(JSON.stringify(result.newMessages)).not.toContain("I can do 10% off");
+    expectAlternation(result.newMessages);
+    expect(result.toolLog).toMatchObject([
+      { name: "handoff_to_human", ok: true, input: { reason: "negotiation" } },
+    ]);
+    expect(result.guardEvents).toEqual([
+      { type: "handoff_rule", reason: "negotiation", matched: "10% off", action: "forced" },
+    ]);
+    const lead = await readLead();
+    expect(lead).toMatchObject({ status: "handed_off", handoffReason: "negotiation" });
+    expect(lead?.handoffSummary).toContain('[Automatic handoff: code rule "negotiation"');
+    expect(lead?.handoffSummary).toContain(DISCOUNT);
+  });
+
+  it("hands off when the provider is down, keeping the provider_error outcome", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { run } = turn([new LlmError("claude", "unavailable", "overloaded")], {
+      userMessage: "I want to speak to a real person, not a bot.",
+    });
+    const result = await run();
+
+    expect(result).toMatchObject({ outcome: "provider_error", error: "overloaded" });
+    expect(result.reply).toMatch(/passed your request to one of our agents/);
+    expect(result.newMessages.map((m) => m.role)).toEqual(["user", "context", "assistant"]);
+    expect(result.guardEvents).toMatchObject([{ reason: "asked_for_human", action: "forced" }]);
+    expect(await readLead()).toMatchObject({
+      status: "handed_off",
+      handoffReason: "asked_for_human",
+    });
+  });
+
+  it("does nothing more when the model hands off itself", async () => {
+    const { run } = turn(
+      [
+        toolStep([
+          "handoff_to_human",
+          { reason: "negotiation", summary: "Buyer asks for 10% off the Marina 2 bed rent." },
+        ]),
+        textStep("I've passed this to one of our agents, who will contact you."),
+      ],
+      { userMessage: DISCOUNT },
+    );
+    const result = await run();
+
+    expect(result.outcome).toBe("replied");
+    expect(result.reply).toBe("I've passed this to one of our agents, who will contact you.");
+    expect(result.toolLog.map((t) => t.name)).toEqual(["handoff_to_human"]);
+    expect(result.guardEvents).toEqual([
+      { type: "handoff_rule", reason: "negotiation", matched: "10% off", action: "handed_off" },
+    ]);
+    expect((await readLead())?.handoffSummary).toBe(
+      "Buyer asks for 10% off the Marina 2 bed rent.",
+    );
+  });
+
+  it("does nothing when the lead was already handed off before this message", async () => {
+    const timestamp = NOW.toISOString();
+    await db.insert(leads).values({
+      id: "lead-1",
+      status: "handed_off",
+      handoffReason: "complaint",
+      handoffSummary: "Earlier complaint.",
+      createdAt: timestamp,
+      updatedAt: timestamp,
+    });
+    const { run } = turn([textStep("An agent will be in touch about that too.")], {
+      userMessage: DISCOUNT,
+    });
+    const result = await run();
+
+    expect(result.outcome).toBe("replied");
+    expect(result.toolLog).toEqual([]);
+    expect(result.guardEvents).toEqual([]);
+    expect(await readLead()).toMatchObject({ handoffReason: "complaint" });
+  });
+
+  it("does nothing when no rule fires", async () => {
+    const { run } = turn([textStep("Are you looking to rent or buy?")]);
+    const result = await run();
+    expect(result.outcome).toBe("replied");
+    expect(result.guardEvents).toEqual([]);
+    expect((await readLead())?.status ?? "new").not.toBe("handed_off");
+  });
+
+  it("answers in Arabic when the buyer wrote Arabic", async () => {
+    const { run } = turn([textStep("مرحبا! كيف أساعدك؟")], {
+      userMessage: "أريد التحدث مع وكيل عقاري حقيقي من فضلك",
+    });
+    const result = await run();
+    expect(result.outcome).toBe("forced_handoff");
+    expect(result.reply).toBe("لقد حوّلت طلبك إلى أحد وكلائنا، وسيتواصل معك.");
+  });
+
+  it("keeps the model's reply when the server's handoff fails, and never throws", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(handoffToHuman, "execute").mockRejectedValue(new Error("database is locked"));
+    const { run } = turn([textStep("Let me check that for you.")], { userMessage: DISCOUNT });
+    const result = await run();
+
+    expect(result.outcome).toBe("replied");
+    expect(result.reply).toBe("Let me check that for you.");
+    expect(result.guardEvents).toMatchObject([{ type: "handoff_rule", action: "failed" }]);
+    expect(log).toHaveBeenCalled();
+  });
+
+  it("builds the automatic summary from the saved lead", async () => {
+    const { run } = turn(
+      [
+        toolStep([
+          "update_lead",
+          { purpose: "rent", areas: ["Dubai Marina"], beds: 2, budgetAed: 120000 },
+        ]),
+        textStep("Sure, 10% off is fine."),
+      ],
+      { userMessage: DISCOUNT },
+    );
+    await run();
+    expect((await readLead())?.handoffSummary).toBe(
+      '[Automatic handoff: code rule "negotiation" matched "10% off"; the assistant did not hand off.] ' +
+        "Wants: rent, 2 bed, Dubai Marina, budget AED 120,000. " +
+        `Last message: "${DISCOUNT}"`,
+    );
   });
 });

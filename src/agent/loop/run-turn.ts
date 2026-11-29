@@ -1,6 +1,7 @@
 /**
  * The agent loop: answer one buyer message.
  *
+ *   0. Code handoff rules check the buyer's message (guards/handoff-rules.ts).
  *   1. Add the turn's context (Dubai time, lead so far) after the buyer's message.
  *   2. Call the model: frozen system prompt + conversation + tools.
  *   3. The model asked for tools → run them, add the results, go back to 2.
@@ -8,14 +9,21 @@
  *   4. The model wrote a reply → price guard: every amount must come from a tool.
  *      Invented amounts → retry once with a correction, then a safe reply.
  *   5. Return the reply.
+ *   6. Safety floor: a rule fired in step 0 and nobody handed off → the server does (handoff-floor.ts).
  *
  * Every other way out (too many steps, timeout, provider error, refusal, cut-off, our own bug) ends in a fixed safe
  * reply with an `outcome` (types.ts).
  */
-import { findInventedPrices, safeReply, type SafeReplyKind } from "@/agent/guards";
+import {
+  detectHandoffTrigger,
+  findInventedPrices,
+  safeReply,
+  type SafeReplyKind,
+} from "@/agent/guards";
 import { LlmError, toAssistantMessage, type LlmMessage, type LlmResult } from "@/agent/llm";
 import { addCosts, modelCallCostUsd } from "@/agent/llm/pricing";
 import { handoffAfterFailures } from "@/agent/loop/auto-handoff";
+import { applyHandoffFloor, readLeadStatus } from "@/agent/loop/handoff-floor";
 import { isMisuse, runTool } from "@/agent/loop/run-tool";
 import { toolDefsFor } from "@/agent/loop/tool-defs";
 import { turnContextMessage } from "@/agent/loop/turn-context";
@@ -24,6 +32,7 @@ import {
   type AgentTurnInput,
   type AgentTurnResult,
   type GuardEvent,
+  type PriceGuardEvent,
   type ToolLogEntry,
   type TurnOutcome,
 } from "@/agent/loop/types";
@@ -39,6 +48,30 @@ import type { ToolContext } from "@/tools";
  * (so tool side effects, like a booking, are never saved without the messages that explain them).
  */
 export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurnResult> {
+  // 0. Some requests must always reach a human, even if the model misjudges or is down.
+  const trigger = detectHandoffTrigger(input.userMessage);
+  if (!trigger) return runModelTurn(input);
+
+  const ctx: ToolContext = { db: input.db, leadId: input.leadId, now: input.now };
+  const before = await readLeadStatus(ctx).catch((error: unknown) => {
+    console.error(`[agent] lead ${input.leadId}: could not read the lead's status:`, error);
+    return null;
+  });
+  const result = await runModelTurn(input);
+  // Already with a human before this message: nothing new to hand off.
+  if (before === "handed_off") return result;
+  // 6. The safety floor.
+  return applyHandoffFloor({
+    trigger,
+    ctx,
+    trace: input.trace ?? NOOP_TRACE,
+    userMessage: input.userMessage,
+    result,
+  });
+}
+
+/** Steps 1–5: the model ↔ tools loop, with the price guard. */
+async function runModelTurn(input: AgentTurnInput): Promise<AgentTurnResult> {
   const limits = { ...DEFAULT_LIMITS, ...input.limits };
   const prompt = input.prompt ?? CURRENT_PROMPT;
   const ctx: ToolContext = { db: input.db, leadId: input.leadId, now: input.now };
@@ -163,7 +196,7 @@ export async function runAgentTurn(input: AgentTurnInput): Promise<AgentTurnResu
       if (invented.length > 0) {
         const amounts = invented.map((amount) => amount.raw);
         const action = retriedPrices ? "replaced" : "retried";
-        const event: GuardEvent = { type: "invented_price", amounts, action };
+        const event: PriceGuardEvent = { type: "invented_price", amounts, action };
         guardEvents.push(event);
         trace.guard(event);
         if (action === "retried") {

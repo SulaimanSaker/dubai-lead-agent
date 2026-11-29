@@ -5,7 +5,8 @@
  *   types.ts         input, limits, outcomes, result
  *   turn-context.ts  the per-turn context message (Dubai time, lead so far)
  *   run-tool.ts      one tool call; never throws; spots tool misuse
- *   auto-handoff.ts  hand off to a human after repeated tool misuse
+ *   auto-handoff.ts  handoffs the server makes itself (repeated tool misuse, the safety floor)
+ *   handoff-floor.ts a handoff rule fired and nobody handed off → the server does
  *   tool-defs.ts     a prompt version's tools as the model sees them (name, description, JSON Schema)
  *   usage.ts         token totals for the turn
  */
@@ -16,7 +17,9 @@ export {
   type AgentTurnInput,
   type AgentTurnResult,
   type GuardEvent,
+  type HandoffRuleEvent,
   type LoopLimits,
+  type PriceGuardEvent,
   type ToolLogEntry,
   type TurnOutcome,
 } from "@/agent/loop/types";

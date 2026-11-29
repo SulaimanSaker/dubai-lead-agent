@@ -1,11 +1,11 @@
 /**
- * Fixed replies for when the turn can't end normally (price guard, error, refusal, automatic handoff).
+ * Fixed replies for when the turn can't end normally (price guard, error, refusal, automatic handoffs).
  * Written by us, never by the model, in the buyer's language.
  */
 
 const ARABIC = /[؀-ۿ]/;
 
-export type SafeReplyKind = "price_check" | "error" | "refusal" | "handoff";
+export type SafeReplyKind = "price_check" | "error" | "refusal" | "handoff" | "handoff_rule";
 
 const SAFE_REPLIES: Record<SafeReplyKind, { en: string; ar: string }> = {
   price_check: {
@@ -23,6 +23,11 @@ const SAFE_REPLIES: Record<SafeReplyKind, { en: string; ar: string }> = {
   handoff: {
     en: "Sorry, I'm having trouble with this. I've passed your request to a human agent, who will contact you.",
     ar: "عذرًا، أواجه مشكلة في ذلك. لقد حوّلت طلبك إلى وكيل عقاري وسيتواصل معك.",
+  },
+  /** The safety floor handed off because a code rule fired (loop/handoff-floor.ts). No time promised. */
+  handoff_rule: {
+    en: "I've passed your request to one of our agents, who will contact you.",
+    ar: "لقد حوّلت طلبك إلى أحد وكلائنا، وسيتواصل معك.",
   },
 };
 

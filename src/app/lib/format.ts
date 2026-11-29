@@ -59,6 +59,34 @@ export function formatField(field: keyof LeadView["fields"], fields: LeadView["f
   }
 }
 
+/**
+ * A turn's saved guard events as short labels for the agent view, e.g. "Price guard: retried (AED 80,000)" or
+ * "Handoff rule (negotiation, "10% off"): server handed off". Saved meta is untyped JSON, and turns saved before
+ * guard events existed have none, so anything unexpected is skipped.
+ */
+export function formatGuardEvents(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((event: unknown) => {
+    if (typeof event !== "object" || event === null) return [];
+    const e = event as Record<string, unknown>;
+    if (e.type === "invented_price") {
+      const amounts = Array.isArray(e.amounts) ? ` (${e.amounts.join(", ")})` : "";
+      return [`Price guard: ${String(e.action)}${amounts}`];
+    }
+    if (e.type === "handoff_rule") {
+      const what = HANDOFF_RULE_ACTIONS[String(e.action)] ?? String(e.action);
+      return [`Handoff rule (${String(e.reason)}, "${String(e.matched)}"): ${what}`];
+    }
+    return [];
+  });
+}
+
+const HANDOFF_RULE_ACTIONS: Record<string, string> = {
+  handed_off: "handed off in the turn",
+  forced: "server handed off",
+  failed: "server handoff failed",
+};
+
 export const STATUS_LABELS: Record<LeadView["status"], string> = {
   new: "New",
   qualified: "Qualified",

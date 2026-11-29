@@ -122,6 +122,18 @@ describe("handleBuyerMessage", () => {
     });
   });
 
+  it("stores the guard events on the reply (a forced handoff)", async () => {
+    await handleBuyerMessage(
+      { message: "I want to speak to a real person, not a bot." },
+      deps([textStep("Hello!")]),
+    );
+    const [turn] = await loadTurnMeta(db, LEAD_ID);
+    expect(turn?.meta).toMatchObject({
+      outcome: "forced_handoff",
+      guardEvents: [{ type: "handoff_rule", reason: "asked_for_human", action: "forced" }],
+    });
+  });
+
   it("runs with the prompt version it is given (evals compare versions)", async () => {
     const chat = { ...deps([textStep("Hello!")]), prompt: PROMPT_V2 };
     await handleBuyerMessage({ message: "Hi" }, chat);

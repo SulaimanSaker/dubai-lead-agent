@@ -24,7 +24,7 @@ export interface TurnSummary {
   latencyMs: number;
   /** The model that answered last. */
   model: string;
-  guardEvents: { type: string; amounts: string[]; action: string }[];
+  guardEvents: GuardInfo[];
   error?: string;
 }
 
@@ -51,11 +51,10 @@ export interface ToolCallEnd {
   error?: string;
 }
 
-export interface GuardInfo {
-  type: string;
-  amounts: string[];
-  action: string;
-}
+/** A guard in code that acted: the price guard, or a handoff rule (and what the safety floor did). */
+export type GuardInfo =
+  | { type: "invented_price"; amounts: string[]; action: string }
+  | { type: "handoff_rule"; reason: string; matched: string; action: string };
 
 export interface TurnTrace {
   /** The tracing backend's id for this turn, if any (saved with the turn, so a trace can be found). */

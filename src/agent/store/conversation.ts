@@ -1,6 +1,7 @@
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { LlmMessage } from "@/agent/llm";
+import type { GuardEvent } from "@/agent/loop";
 import { PROVIDER_NAMES } from "@/agent/llm/types";
 import type { Db } from "@/db/client";
 import { messages } from "@/db/schema";
@@ -18,6 +19,8 @@ export interface TurnMeta {
   costUsd: number | null;
   latencyMs: number;
   outcome: string;
+  /** What the guards in code did this turn (price guard, handoff rules). Empty in most turns. */
+  guardEvents: GuardEvent[];
   /** Langfuse trace id, when tracing was on. */
   traceId: string | null;
 }

@@ -1,11 +1,11 @@
 /**
  * One turn's trace in Langfuse: a `generation` per model call, a `tool` per tool call, a `guardrail` when the
- * price guard fires, and the turn's summary on the root.
+ * price guard or a handoff rule fires, and the turn's summary on the root.
  */
 import type { LangfuseAgent } from "@langfuse/tracing";
 import type { LlmMessage } from "@/agent/llm";
 import { toLangfuseMessages, usageDetails } from "@/agent/tracing/langfuse/format";
-import type { ModelCallEnd, TurnSummary, TurnTrace } from "@/agent/tracing/types";
+import type { GuardInfo, ModelCallEnd, TurnSummary, TurnTrace } from "@/agent/tracing/types";
 
 const FAILED = new Set(["internal_error", "provider_error", "timeout"]);
 
@@ -82,14 +82,20 @@ export class LangfuseTurnTrace implements TurnTrace {
     };
   }
 
-  guard(info: { type: string; amounts: string[]; action: string }) {
+  guard(info: GuardInfo) {
+    const [name, input] =
+      info.type === "invented_price"
+        ? ["price-guard", { amounts: info.amounts }]
+        : ["handoff-rule", { reason: info.reason, matched: info.matched }];
     this.root
       .startObservation(
-        "price-guard",
+        name,
         {
-          input: { amounts: info.amounts },
+          input,
           output: { action: info.action },
-          level: "WARNING",
+          // A rule the model followed is normal; the server stepping in, or failing to, is worth a look.
+          level:
+            info.type === "handoff_rule" && info.action === "handed_off" ? "DEFAULT" : "WARNING",
           statusMessage: `${info.type}: ${info.action}`,
         },
         { asType: "guardrail" },

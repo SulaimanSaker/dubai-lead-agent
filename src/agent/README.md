@@ -8,17 +8,20 @@ Rules for changing it: [`CLAUDE.md`](CLAUDE.md). The whole system: [`docs/archit
 1. **[`index.ts`](index.ts)**: the public API the app uses (`sendBuyerMessage`, `getLeads`, `getLead`).
 2. **[`chat/handle-message.ts`](chat/handle-message.ts)**: one buyer message, end to end: validate the input,
    create the lead, load the conversation, run the loop (traced), save the turn in one batch, return the reply.
-3. **[`loop/run-turn.ts`](loop/run-turn.ts)**: the agent loop, in 5 numbered steps:
+3. **[`loop/run-turn.ts`](loop/run-turn.ts)**: the agent loop, in numbered steps: 0. code handoff rules check the buyer's message;
    1. add the turn's context (Dubai time, lead so far) after the buyer's message;
    2. call the model (frozen system prompt + conversation + tools);
    3. the model asked for tools → run them, add the results, back to 2 (repeated misuse → a human takes over);
    4. the model replied → price guard: every amount must come from a tool (else one retry, then a safe reply);
-   5. return the reply.
+   5. return the reply;
+   6. safety floor: a rule fired in step 0 and nobody handed off → the server hands off.
 
    Every other way out (too many steps, timeout, provider error, refusal, cut-off, a bug) ends in a fixed safe
    reply with a named outcome.
 
 4. **[`guards/price-guard.ts`](guards/price-guard.ts)**: why the agent can't invent a price.
+   **[`loop/handoff-floor.ts`](loop/handoff-floor.ts)**: why a plain "I want a person" reaches one, even with the
+   model down.
 5. **[`llm/claude/`](llm/claude/)**: how one model provider is called. Every provider has the same three files.
 
 ## Folders
@@ -26,8 +29,8 @@ Rules for changing it: [`CLAUDE.md`](CLAUDE.md). The whole system: [`docs/archit
 | Folder     | What                                                                                                   |
 | ---------- | ------------------------------------------------------------------------------------------------------ |
 | `chat/`    | the entry point for one buyer message; the per-lead queue (no two turns of one lead at the same time)  |
-| `loop/`    | the model ↔ tools loop, its limits and outcomes, running one tool, the automatic handoff               |
-| `guards/`  | money in text, the price guard, the fixed safe replies (English and Arabic)                            |
+| `loop/`    | the model ↔ tools loop, its limits and outcomes, running one tool, server handoffs, the safety floor   |
+| `guards/`  | money in text, the price guard, the handoff rules, the fixed safe replies (English and Arabic)         |
 | `prompts/` | versioned prompts (`v1`–`v3`); a version = system prompt + turn context + price-correction note        |
 | `llm/`     | the only code that talks to a model: `claude/`, `openai/`, `local/` behind one `LlmProvider` interface |
 | `tracing/` | what the agent reports (an interface, no SDK); `tracing/langfuse/` sends it to Langfuse                |
