@@ -1,23 +1,16 @@
+/** One buyer message, end to end: lead → conversation → agent loop → save → reply. */
 import { randomUUID } from "node:crypto";
-import { z } from "zod";
-import { appendMessages, loadConversation } from "@/agent/conversation";
-import { getDb } from "@/agent/db";
+import { buyerMessageSchema } from "@/agent/chat/input";
+import { oneAtATime } from "@/agent/chat/one-at-a-time";
 import { getLeadView, type LeadView } from "@/agent/leads";
 import { getProvider, type LlmProvider } from "@/agent/llm";
 import { runAgentTurn, type AgentTurnResult, type LoopLimits } from "@/agent/loop";
 import { CURRENT_PROMPT, type PromptVersion } from "@/agent/prompts";
+import { appendMessages, getDb, loadConversation } from "@/agent/store";
 import { NOOP_OBSERVER, observeTurn, type TurnObserver } from "@/agent/tracing";
 import { getTurnObserver } from "@/agent/tracing/langfuse";
 import type { Db } from "@/db/client";
 import { ensureLead } from "@/tools/lib/leads";
-
-/** What the API route may send. Validated here, so every caller gets the same rules. */
-export const buyerMessageSchema = z.object({
-  leadId: z.uuid().optional().describe("Omit to start a new conversation."),
-  message: z.string().trim().min(1, "Message is empty.").max(2000, "Message is too long."),
-});
-
-export type BuyerMessage = z.input<typeof buyerMessageSchema>;
 
 export interface ChatDeps {
   db: Db;
@@ -65,25 +58,6 @@ export async function handleBuyerMessage(
   const { leadId: givenId, message } = buyerMessageSchema.parse(input);
   const leadId = givenId ?? deps.newId();
   return oneAtATime(leadId, () => runTurn(leadId, message, deps));
-}
-
-/**
- * Messages for the same lead run one after another, never at the same time: two at once (a double
- * submit) would both load the same history and save an order the model never saw.
- * In-process only, which is enough for one server; several servers would need a database lock.
- */
-const leadQueues = new Map<string, Promise<unknown>>();
-
-function oneAtATime<T>(leadId: string, task: () => Promise<T>): Promise<T> {
-  const previous = leadQueues.get(leadId) ?? Promise.resolve();
-  const next = previous.catch(() => undefined).then(task);
-  leadQueues.set(leadId, next);
-  void next
-    .finally(() => {
-      if (leadQueues.get(leadId) === next) leadQueues.delete(leadId);
-    })
-    .catch(() => undefined);
-  return next;
 }
 
 async function runTurn(leadId: string, message: string, deps: ChatDeps): Promise<ChatResponse> {

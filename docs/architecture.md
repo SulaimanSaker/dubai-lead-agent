@@ -34,13 +34,13 @@ browser; client components import only types from it. Tests and scripts import a
 ```
 Buyer message
   → POST /api/chat (src/app)
-  → handleBuyerMessage({ leadId?, message })        (src/agent/chat.ts: Zod input, create lead, load chat)
+  → handleBuyerMessage({ leadId?, message })        (src/agent/chat/: Zod input, create lead, load chat)
   → runAgentTurn(...)                               (src/agent/loop/run-turn.ts)
       → LlmProvider.generate(system, messages, tools, signal)   (src/agent/llm — Claude, OpenAI or local)
       → model asks for a tool → validate input with Zod → run tool (src/tools) → result back to model
       → repeat until the model replies (max 8 calls, 90 s timeout)
       → price guard checks the reply (src/agent/guards/)
-  → save the turn's messages in one batch (src/agent/conversation.ts) → reply + lead view
+  → save the turn's messages in one batch (src/agent/store/conversation.ts) → reply + lead view
   → one Langfuse trace per message (src/agent/tracing, when keys are set)
 ```
 
@@ -70,8 +70,8 @@ Buyer message
   that failed the price guard is never stored.
 - Bugs in our own code are logged loudly and end as `internal_error` instead of throwing: a booking made by a tool
   must never be saved without the messages that explain it. The turn timer is cleared on every path.
-- Messages for the same lead are handled one at a time (an in-process queue in `chat.ts`), so a double submit
-  can't interleave two turns. One server process only; several would need a database lock.
+- Messages for the same lead are handled one at a time (an in-process queue in `chat/one-at-a-time.ts`), so a
+  double submit can't interleave two turns. One server process only; several would need a database lock.
 - **The system prompt is frozen** ([ADR 0006](decisions/0006-frozen-system-prompt.md)). The turn's context (Dubai
   time, lead state) is added once, right after the buyer's message, as a `context` message; a price-guard correction
   is a `context` message too. Everything sent is saved and never edited: Claude rejects a replayed thinking block

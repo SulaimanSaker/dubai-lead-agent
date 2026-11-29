@@ -10,7 +10,7 @@
  */
 import { randomUUID } from "node:crypto";
 import { handleBuyerMessage } from "@/agent/chat";
-import { loadConversation } from "@/agent/conversation";
+import { loadConversation } from "@/agent/store";
 import { getLeadDetail } from "@/agent/leads";
 import { getProvider } from "@/agent/llm";
 import { getTurnObserver, startTracing, stopTracing } from "@/agent/tracing/langfuse";

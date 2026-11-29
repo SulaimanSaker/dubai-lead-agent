@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { handleBuyerMessage, type ChatDeps } from "@/agent/chat";
-import { loadConversation, loadTurnMeta } from "@/agent/conversation";
+import { loadConversation, loadTurnMeta } from "@/agent/store";
 import { LlmError } from "@/agent/llm";
 import { observeTurn, type TurnObserver } from "@/agent/tracing";
 import { CURRENT_PROMPT } from "@/agent/prompts";

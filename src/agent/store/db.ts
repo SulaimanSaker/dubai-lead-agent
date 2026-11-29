@@ -1,4 +1,4 @@
-import { readAppConfig } from "@/agent/config";
+import { readAppConfig } from "@/agent/store/config";
 import { createDb, type Db } from "@/db/client";
 
 // One client per server process. Kept on globalThis so Next.js hot reload in development

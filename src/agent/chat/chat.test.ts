@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import { ZodError } from "zod";
 import { handleBuyerMessage, type ChatDeps } from "@/agent/chat";
-import { appendMessages, loadConversation, loadTurnMeta } from "@/agent/conversation";
+import { appendMessages, loadConversation, loadTurnMeta } from "@/agent/store";
 import { getChatView, getLeadDetail } from "@/agent/leads";
 import { CURRENT_PROMPT } from "@/agent/prompts";
 import { PROMPT_V2 } from "@/agent/prompts/v2";

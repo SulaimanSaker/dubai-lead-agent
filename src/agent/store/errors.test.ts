@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isDatabaseNotReady } from "@/agent/errors";
+import { isDatabaseNotReady } from "@/agent/store";
 import { createDb } from "@/db/client";
 import { leads } from "@/db/schema";
 

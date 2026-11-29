@@ -4,7 +4,6 @@
  */
 import "server-only";
 import { handleBuyerMessage, type ChatResponse } from "@/agent/chat";
-import { getDb } from "@/agent/db";
 import {
   getChatView,
   getLeadDetail,
@@ -13,9 +12,10 @@ import {
   type LeadView,
 } from "@/agent/leads";
 import { readLlmConfig } from "@/agent/llm/config";
+import { getDb } from "@/agent/store";
 
 export { buyerMessageSchema } from "@/agent/chat";
-export { DATABASE_NOT_READY_MESSAGE, isDatabaseNotReady } from "@/agent/errors";
+export { DATABASE_NOT_READY_MESSAGE, isDatabaseNotReady } from "@/agent/store";
 export type { ChatResponse } from "@/agent/chat";
 export type { LeadDetail, LeadView, ScoreLabel, TranscriptEntry } from "@/agent/leads";
 

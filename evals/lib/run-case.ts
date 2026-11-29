@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { handleBuyerMessage } from "@/agent/chat";
-import { loadConversation, loadTurnMeta } from "@/agent/conversation";
+import { loadConversation, loadTurnMeta } from "@/agent/store";
 import type { LlmMessage, LlmProvider } from "@/agent/llm";
 import type { LoopLimits } from "@/agent/loop";
 import type { TurnObserver } from "@/agent/tracing";

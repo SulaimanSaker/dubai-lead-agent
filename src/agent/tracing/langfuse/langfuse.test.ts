@@ -6,7 +6,7 @@ import { trace } from "@opentelemetry/api";
 import { InMemorySpanExporter, type ReadableSpan } from "@opentelemetry/sdk-trace-base";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { handleBuyerMessage } from "@/agent/chat";
-import { loadTurnMeta } from "@/agent/conversation";
+import { loadTurnMeta } from "@/agent/store";
 import { CURRENT_PROMPT } from "@/agent/prompts";
 import { FakeProvider, textStep, toolStep } from "@/agent/testing/fake-provider";
 import { readTracingConfig } from "@/agent/tracing/langfuse/config";
