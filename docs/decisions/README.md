@@ -16,3 +16,4 @@ New ADRs: use the `write-adr` skill. Never edit an accepted ADR's decision — w
 | 0009 | [Prices come from structured fields, never from tool text](0009-untrusted-tool-text.md)                                  | accepted |
 | 0010 | [Code layout: small files, one job each, grouped by stage](0010-code-layout.md)                                          | accepted |
 | 0011 | [Knowledge search (BM25), and the tool list as part of the prompt version](0011-knowledge-search-and-versioned-tools.md) | accepted |
+| 0012 | [Handoff rules in code, and a safety floor after the loop](0012-handoff-rules-and-safety-floor.md)                       | accepted |

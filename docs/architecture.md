@@ -37,10 +37,12 @@ Buyer message
   → POST /api/chat (src/app)
   → handleBuyerMessage({ leadId?, message })        (src/agent/chat/: Zod input, create lead, load chat)
   → runAgentTurn(...)                               (src/agent/loop/run-turn.ts)
+      → handoff rules check the buyer's message      (src/agent/guards/handoff-rules.ts)
       → LlmProvider.generate(system, messages, tools, signal)   (src/agent/llm — Claude, OpenAI or local)
       → model asks for a tool → validate input with Zod → run tool (src/tools) → result back to model
       → repeat until the model replies (max 8 calls, 90 s timeout)
       → price guard checks the reply (src/agent/guards/)
+      → safety floor: a rule fired and nobody handed off → the server hands off (loop/handoff-floor.ts)
   → save the turn's messages in one batch (src/agent/store/conversation.ts) → reply + lead view
   → one Langfuse trace per message (src/agent/tracing, when keys are set)
 ```
@@ -53,6 +55,7 @@ Buyer message
 | Outcome          | When                                                                              |
 | ---------------- | --------------------------------------------------------------------------------- |
 | `replied`        | the model answered with text that passed the guards                               |
+| `forced_handoff` | a handoff rule fired, the model replied without handing off → the server did      |
 | `price_guard`    | the reply had an AED amount no tool returned, twice (one retry with a correction) |
 | `tool_failures`  | the same tool was misused 3 times in one message → automatic `handoff_to_human`   |
 | `max_steps`      | 8 model calls without a reply                                                     |
@@ -63,6 +66,12 @@ Buyer message
 | `internal_error` | a bug or database error in our own code (logged; the messages so far are kept)    |
 
 - Bad tool input, bad JSON, unknown tools and crashing tools become error results the model can read and fix.
+- **Handoff rules and the safety floor** ([ADR 0012](decisions/0012-handoff-rules-and-safety-floor.md)): word
+  rules (`guards/handoff-rules.ts`) check the buyer's message for a request for a person, negotiation or a
+  complaint (English and Arabic; no mortgage rule). If one fires, the lead wasn't handed off before, and it still
+  isn't when the turn ends (any outcome), the server runs `handoff_to_human` itself with an `[Automatic handoff…]`
+  summary and a fixed reply. A failed turn keeps its outcome (`provider_error`…). The floor never throws. Each fired
+  rule on a lead not already handed off is a guard event (`handed_off` / `forced` / `failed`).
 - **Prices come only from tool results**, and only from number fields named `…Aed` (`priceAed`, `budgetAed`), never
   from text inside a result such as a listing's description ([ADR 0009](decisions/0009-untrusted-tool-text.md):
   indirect prompt injection). The buyer's own budget is allowed once `update_lead` has saved it (its result
@@ -86,13 +95,13 @@ Buyer message
 
 ## App (UI + API)
 
-| Route            | What                                                                                         |
-| ---------------- | -------------------------------------------------------------------------------------------- |
-| `/`              | Short intro and links                                                                        |
-| `/chat`          | Messenger-style buyer chat (client component) + live lead card. `?lead=<id>` restores a chat |
-| `/leads`         | Agent view: all leads with status, score, summary, missing fields                            |
-| `/leads/[id]`    | One lead: fields, handoff, viewings, transcript with tools used, model turns (tokens, time)  |
-| `POST /api/chat` | `{ leadId?, message }` → reply + lead. 400 bad input · 503 database not set up · 500 logged  |
+| Route            | What                                                                                                |
+| ---------------- | --------------------------------------------------------------------------------------------------- |
+| `/`              | Short intro and links                                                                               |
+| `/chat`          | Messenger-style buyer chat (client component) + live lead card. `?lead=<id>` restores a chat        |
+| `/leads`         | Agent view: all leads with status, score, summary, missing fields                                   |
+| `/leads/[id]`    | One lead: fields, handoff, viewings, transcript with tools used, model turns (tokens, time, guards) |
+| `POST /api/chat` | `{ leadId?, message }` → reply + lead. 400 bad input · 503 database not set up · 500 logged         |
 
 - `cacheComponents` is on: pages that read the database do it inside `<Suspense>` after `await connection()`,
   so the shell is static and the data is always fresh.
@@ -190,7 +199,8 @@ only sees names and descriptions).
 - **Tracing** ([ADR 0005](decisions/0005-tracing.md)): one Langfuse trace per buyer message (`agent-turn`), all
   messages of a lead in one Langfuse **session**. Inside: a `generation` per model call (model, messages, output,
   usage incl. cache reads/writes, cost, stop reason), a `tool` per tool call (input, result; warning when
-  `ok: false`), a `guardrail` when the price guard fires. Tags: provider, model, `prompt-vN`.
+  `ok: false`), a `guardrail` when the price guard or a handoff rule fires (the floor's handoff is a `tool` call
+  with id `handoff-floor`). Tags: provider, model, `prompt-vN`.
   - The agent reports to a `TurnObserver` (`src/agent/tracing/types.ts`, imported as `@/agent/tracing`, which
     loads no SDK). `src/agent/tracing/langfuse/` maps it to Langfuse and is the only place allowed to import
     `@langfuse/*` / `@opentelemetry/*` (ESLint). Observer errors never break a chat (`tracing/safe.ts`).

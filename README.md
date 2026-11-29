@@ -117,6 +117,13 @@ flowchart LR
   a number inside a listing's text, so a planted "approved price" can't get through either.
 - **The loop can't run away:** 8 model calls and 90 seconds per message, then a safe reply. Bad tool input goes
   back to the model as an error it can fix; 3 misuses of one tool hand the buyer to a human.
+- **Some requests always reach a human,** even if the model ignores its rule or is down. Word rules in code
+  (English and Arabic) spot a request for a person, an offer or a complaint. If one fires and nobody has handed off
+  when the turn ends, the server hands off itself, with an automatic summary for the agent
+  ([ADR 0012](docs/decisions/0012-handoff-rules-and-safety-floor.md)). Measured on the 13 handoff and security
+  cases: the do-nothing agent's handoff check went from 7/13 to 13/13, and its pass stayed 0%. Haiku stayed at
+  39/39: the rules fired 18 times, and Haiku handed off itself every time. Gemma needed the floor in 6 of its 15
+  must-hand-off runs.
 - **Conversations are append-only and the system prompt is frozen**, so Claude's replayed thinking stays valid and
   the prompt cache works ([ADR 0006](docs/decisions/0006-frozen-system-prompt.md)).
 - **Swappable model layer:** one `LlmProvider` interface for Claude and LM Studio, with a contract test that runs
@@ -224,11 +231,15 @@ What this prototype doesn't do yet, and what I'd build next. Full plan: [From pr
   words.
 - **Knowledge search not shipped:** prompt v4 passes its knowledge cases but lost 3 points on regression cases.
   Next: more runs of the affected cases to tell a real regression from noise, then a v5 if needed.
+- **Handoff rules are regex:** no false triggers on the 37 "don't hand off" cases or 24 held-out phrases, but they
+  caught only 2 of 12 held-out requests worded in a new way ("is 100k possible?", "have an agent contact me").
+  Improving them from their misses didn't move that number. The model handles paraphrase; with the model down,
+  only plain wording reaches a human. Next: an intent classifier for borderline messages.
 - **Not measured yet:** p95 latency (average: 2.4 s per reply).
 
 ## Docs
 
-- [Architecture](docs/architecture.md) · [Standards](docs/standards.md) · [Decisions (ADRs 0001–0011)](docs/decisions/README.md) · [Production plan](docs/production.md)
+- [Architecture](docs/architecture.md) · [Standards](docs/standards.md) · [Decisions (ADRs 0001–0012)](docs/decisions/README.md) · [Production plan](docs/production.md)
 - [Plans](docs/plans/README.md): one per feature, approved before any code was written, closed with real results
 - Code maps: [agent](src/agent/README.md) (start here) · [evals](evals/README.md)
 - Evals: [cases](evals/CASES.md) · [comparison](evals/runs/COMPARISON.md) · [rules](evals/CLAUDE.md)

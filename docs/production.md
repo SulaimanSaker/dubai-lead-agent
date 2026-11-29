@@ -66,8 +66,9 @@ These parts were built for production, not just the demo:
 - **Provider fallback.** On a provider outage (after the SDK's retries), switch that turn to the second provider.
   It is measured already: GPT-6 Luna passes 92% of the regression cases vs Haiku's 96%, at about a third of the
   cost. One conversation can switch providers (`docs/architecture.md`, model layer).
-- **When everything fails, hand off.** The agent already turns repeated tool failures into a handoff to a human.
-  The same should happen when the model is down for longer than a few minutes.
+- **When everything fails, hand off.** Already in place: repeated tool failures hand off, and the safety floor
+  (ADR 0012) hands off a plain request for a person, an offer or a complaint even when the model is down. Next:
+  for a longer outage, queue the other messages and tell the buyer an agent will reply, instead of "try again".
 - **Retries in the queue, not in the request.** A worker that crashes mid-turn retries the message. Tool writes
   must stay idempotent: booking twice is already blocked by the unique index.
 
