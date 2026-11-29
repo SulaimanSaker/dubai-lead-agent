@@ -9,9 +9,9 @@ import { handleBuyerMessage } from "@/agent/chat";
 import { loadTurnMeta } from "@/agent/conversation";
 import { CURRENT_PROMPT } from "@/agent/prompts";
 import { FakeProvider, textStep, toolStep } from "@/agent/testing/fake-provider";
-import { readTracingConfig } from "@/agent/tracing/config";
+import { readTracingConfig } from "@/agent/tracing/langfuse/config";
 import { langfuseObserver } from "@/agent/tracing/langfuse";
-import { flushTracing, startTracing, stopTracing } from "@/agent/tracing/setup";
+import { flushTracing, startTracing, stopTracing } from "@/agent/tracing/langfuse/setup";
 import type { Db } from "@/db/client";
 import { createTestDb } from "@/db/test-db";
 

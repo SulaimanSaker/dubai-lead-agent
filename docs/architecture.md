@@ -177,9 +177,9 @@ field has a description (the model only sees names and descriptions).
   messages of a lead in one Langfuse **session**. Inside: a `generation` per model call (model, messages, output,
   usage incl. cache reads/writes, cost, stop reason), a `tool` per tool call (input, result; warning when
   `ok: false`), a `guardrail` when the price guard fires. Tags: provider, model, `prompt-vN`.
-  - The agent reports to a `TurnObserver` (`src/agent/observer.ts`); `src/agent/tracing/` maps it to Langfuse and
-    is the only place allowed to import `@langfuse/*` / `@opentelemetry/*` (ESLint). Observer errors never break
-    a chat.
+  - The agent reports to a `TurnObserver` (`src/agent/tracing/types.ts`, imported as `@/agent/tracing`, which
+    loads no SDK). `src/agent/tracing/langfuse/` maps it to Langfuse and is the only place allowed to import
+    `@langfuse/*` / `@opentelemetry/*` (ESLint). Observer errors never break a chat (`tracing/safe.ts`).
   - Started in `src/instrumentation.ts` (Next.js) and by scripts (which flush before exit). Off without
     `LANGFUSE_PUBLIC_KEY` / `LANGFUSE_SECRET_KEY`.
   - Cost is computed in code (`src/agent/llm/pricing.ts`, dated price table) and is the same in Langfuse, the

@@ -5,7 +5,7 @@
  */
 export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs") {
-    const { startTracing } = await import("@/agent/tracing");
+    const { startTracing } = await import("@/agent/tracing/langfuse");
     startTracing();
   }
 }

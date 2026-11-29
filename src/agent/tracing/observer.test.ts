@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { handleBuyerMessage, type ChatDeps } from "@/agent/chat";
 import { loadConversation, loadTurnMeta } from "@/agent/conversation";
 import { LlmError } from "@/agent/llm";
-import { observeTurn, type TurnObserver } from "@/agent/observer";
+import { observeTurn, type TurnObserver } from "@/agent/tracing";
 import { CURRENT_PROMPT } from "@/agent/prompts";
 import { FakeProvider, textStep, toolStep, type FakeStep } from "@/agent/testing/fake-provider";
 import { RecordingObserver } from "@/agent/testing/recording-observer";

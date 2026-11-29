@@ -13,7 +13,7 @@ import { handleBuyerMessage } from "@/agent/chat";
 import { loadConversation } from "@/agent/conversation";
 import { getLeadDetail } from "@/agent/leads";
 import { getProvider } from "@/agent/llm";
-import { getTurnObserver, startTracing, stopTracing } from "@/agent/tracing";
+import { getTurnObserver, startTracing, stopTracing } from "@/agent/tracing/langfuse";
 import { createTestDb } from "@/db/test-db";
 
 const NOW = new Date("2026-11-16T10:05:00Z");

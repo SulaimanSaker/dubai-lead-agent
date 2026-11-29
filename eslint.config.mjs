@@ -8,6 +8,7 @@ import prettier from "eslint-config-prettier/flat";
  *
  * Layers: app → agent → tools → db. A layer may only import from layers to its right.
  * Only src/agent/llm/ may talk to a model provider SDK.
+ * Only src/agent/tracing/langfuse/ may talk to a tracing SDK.
  *
  * Note: in flat config, two config objects that both set `no-restricted-imports`
  * for the same file do NOT merge — the later one wins. So each layer's rule is
@@ -27,7 +28,7 @@ const TRACING_SDKS = [
   {
     group: ["@langfuse/*", "@opentelemetry/*"],
     message:
-      "Tracing SDKs may only be imported inside src/agent/tracing/ (see docs/decisions/0005-tracing.md).",
+      "Tracing SDKs may only be imported inside src/agent/tracing/langfuse/ (see docs/decisions/0005-tracing.md).",
   },
 ];
 
@@ -85,7 +86,7 @@ const eslintConfig = defineConfig([
   // agent: may use tools and its own llm/ layer, never the UI.
   {
     files: ["src/agent/**/*.ts"],
-    ignores: ["src/agent/llm/**", "src/agent/tracing/**"],
+    ignores: ["src/agent/llm/**", "src/agent/tracing/langfuse/**"],
     rules: {
       "no-restricted-imports": restrict(
         ...PROVIDER_SDKS,
@@ -107,13 +108,17 @@ const eslintConfig = defineConfig([
       ),
     },
   },
-  // agent/tracing: the ONLY place tracing SDKs are allowed. No provider SDKs, never the UI.
+  // agent/tracing/langfuse: the ONLY place tracing SDKs are allowed. No provider SDKs, never the UI.
+  // The rest of agent/tracing/ (the interface the agent knows) falls under the agent rule above: no SDKs.
   {
-    files: ["src/agent/tracing/**/*.ts"],
+    files: ["src/agent/tracing/langfuse/**/*.ts"],
     rules: {
       "no-restricted-imports": restrict(
         ...PROVIDER_SDKS,
-        layer(["app"], "agent/tracing/ must not import from app/ (layers only point right)."),
+        layer(
+          ["app"],
+          "agent/tracing/langfuse/ must not import from app/ (layers only point right).",
+        ),
       ),
     },
   },

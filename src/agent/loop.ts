@@ -10,7 +10,7 @@ import {
   type LlmUsage,
 } from "@/agent/llm";
 import { addCosts, modelCallCostUsd } from "@/agent/llm/pricing";
-import { NOOP_TRACE, type TurnTrace } from "@/agent/observer";
+import { NOOP_TRACE, type TurnTrace } from "@/agent/tracing";
 import { CURRENT_PROMPT, type PromptContext, type PromptVersion } from "@/agent/prompts";
 import { TOOL_DEFS } from "@/agent/tool-defs";
 import type { Db } from "@/db/client";

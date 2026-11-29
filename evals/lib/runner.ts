@@ -8,7 +8,7 @@ import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } fr
 import { join } from "node:path";
 import type { LlmProvider } from "@/agent/llm";
 import { modelCallCostUsd } from "@/agent/llm/pricing";
-import type { TurnObserver } from "@/agent/observer";
+import type { TurnObserver } from "@/agent/tracing";
 import { CURRENT_PROMPT, type PromptVersion } from "@/agent/prompts";
 import type { EvalCase } from "./cases";
 import { gradeCase } from "./grade";

@@ -4,7 +4,7 @@ import { handleBuyerMessage } from "@/agent/chat";
 import { loadConversation, loadTurnMeta } from "@/agent/conversation";
 import type { LlmMessage, LlmProvider } from "@/agent/llm";
 import type { LoopLimits } from "@/agent/loop";
-import type { TurnObserver } from "@/agent/observer";
+import type { TurnObserver } from "@/agent/tracing";
 import type { PromptVersion } from "@/agent/prompts";
 import { CURRENT_PROMPT } from "@/agent/prompts";
 import { leads, listings, viewings, type Lead, type Viewing } from "@/db/schema";

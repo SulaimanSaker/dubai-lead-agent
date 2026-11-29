@@ -2,7 +2,7 @@ import { isLangfuseSpan, LangfuseSpanProcessor } from "@langfuse/otel";
 import { diag, DiagConsoleLogger, DiagLogLevel } from "@opentelemetry/api";
 import type { SpanExporter } from "@opentelemetry/sdk-trace-base";
 import { NodeTracerProvider } from "@opentelemetry/sdk-trace-node";
-import { readTracingConfig } from "@/agent/tracing/config";
+import { readTracingConfig } from "@/agent/tracing/langfuse/config";
 
 interface TracingState {
   processor: LangfuseSpanProcessor;

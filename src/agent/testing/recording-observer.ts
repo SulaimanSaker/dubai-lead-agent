@@ -1,4 +1,4 @@
-import type { TurnInfo, TurnObserver, TurnTrace } from "@/agent/observer";
+import type { TurnInfo, TurnObserver, TurnTrace } from "@/agent/tracing";
 
 export type RecordedEvent =
   | { kind: "turn"; info: TurnInfo }

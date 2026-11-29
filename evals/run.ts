@@ -19,7 +19,7 @@ import { getProvider, type LlmProvider } from "@/agent/llm";
 import { readLlmConfig } from "@/agent/llm/config";
 import { CURRENT_PROMPT, PROMPTS } from "@/agent/prompts";
 import { FakeProvider, textStep } from "@/agent/testing/fake-provider";
-import { getTurnObserver, startTracing, stopTracing } from "@/agent/tracing";
+import { getTurnObserver, startTracing, stopTracing } from "@/agent/tracing/langfuse";
 import { loadCases } from "./lib/cases";
 import { defaultVariant, VARIANT_NAME } from "./lib/variants";
 import { JUDGE_CRITERIA, JUDGE_MODEL, judgeRun } from "./lib/judge";

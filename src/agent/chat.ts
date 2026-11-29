@@ -5,9 +5,9 @@ import { getDb } from "@/agent/db";
 import { getLeadView, type LeadView } from "@/agent/leads";
 import { getProvider, type LlmProvider } from "@/agent/llm";
 import { runAgentTurn, type AgentTurnResult, type LoopLimits } from "@/agent/loop";
-import { NOOP_OBSERVER, observeTurn, type TurnObserver } from "@/agent/observer";
 import { CURRENT_PROMPT, type PromptVersion } from "@/agent/prompts";
-import { getTurnObserver } from "@/agent/tracing";
+import { NOOP_OBSERVER, observeTurn, type TurnObserver } from "@/agent/tracing";
+import { getTurnObserver } from "@/agent/tracing/langfuse";
 import type { Db } from "@/db/client";
 import { ensureLead } from "@/tools/lib/leads";
 
